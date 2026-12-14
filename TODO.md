@@ -99,14 +99,14 @@ Temuan API People-Service dan keputusan integrasi yang masih dibutuhkan dicatat 
 - [x] Pastikan portal responsif dan dapat dipasang pada browser/perangkat yang kompatibel.
 - [x] Siapkan service worker untuk aset statis dan app shell yang aman; kecualikan API klinis, token, dan data identitas dari cache offline secara default.
 - [x] Definisikan pembaruan service worker agar rilis versi baru tidak mengganggu alur klinis.
-- [ ] Validasi pengalaman PWA pada perangkat dan browser target.
+- [ ] Validasi pengalaman PWA pada perangkat dan browser target. Uji Chromium 14 Desember 2026 pada lokal dan production lulus 6/6 (manifest, ikon, service worker, fallback offline, cache sensitif, layout 360–768 px); hasil dan celahnya di [deploy/pwa-validation.md](deploy/pwa-validation.md). Pemasangan nyata di iOS/Android dan browser non-Chromium belum diuji karena matriks perangkat target belum ditetapkan.
 
 ## Fase 5 — Kesiapan operasional
 
-- [ ] Dokumentasikan strategi audit, backup, pemantauan, dan pemulihan kegagalan integrasi.
-- [ ] Tetapkan kontrol akses serta kebijakan retensi untuk data klinis dan dokumen identitas.
+- [x] Dokumentasikan strategi audit, backup, pemantauan, dan pemulihan kegagalan integrasi. Lihat [deploy/operations.md](deploy/operations.md); sasaran RPO/RTO dan ambang notifikasi masih usulan yang perlu disetujui.
+- [ ] Tetapkan kontrol akses serta kebijakan retensi untuk data klinis dan dokumen identitas. Kontrol teknis yang sudah ada (RBAC berjenjang, sesi `revoked_at`, audit akses KTP, soft delete) dan keputusan yang belum diambil (A1–A4, retensi) dicatat di [deploy/operations.md](deploy/operations.md) bagian 1 dan 6; belum ada keputusan pemilik layanan.
 - [x] Siapkan build dan deployment Preview Vercel untuk aplikasi frontend.
 - [x] Aktifkan pipeline deployment Git Vercel; deployment `main` otomatis telah berstatus READY.
-- [ ] Isi konfigurasi Production dan verifikasi login, domain, callback, serta backend sebelum rilis fungsional.
+- [ ] Isi konfigurasi Production dan verifikasi login, domain, callback, serta backend sebelum rilis fungsional. Probe 14 Desember 2026: `/api/auth/login` (ASN dan non-ASN) → `/login?error=config`, `/api/backend/me` → `503`; lihat [deploy/environments.md](deploy/environments.md) bagian 2.2.
 - [ ] Deploy backend Go, PostgreSQL, penyimpanan dokumen, dan worker integrasi pada layanan terpisah yang memenuhi kebutuhan operasional dan tata kelola data. Image `backend/Dockerfile` sudah diuji lokal, tetapi registry, host, database, dan object storage belum dipilih.
 - [ ] Verifikasi domain, HTTPS, environment variables, callback autentikasi, CORS, backup, dan pemantauan sebelum rilis produksi. Gunakan `npm run verify:env -- <origin>` untuk memeriksa keenam butir yang dapat diuji otomatis; saat ini 3/6 lulus pada URL publik karena `BACKEND_URL` dan konfigurasi login belum lengkap.
