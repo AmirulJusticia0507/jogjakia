@@ -11,6 +11,7 @@ import (
 
 	"github.com/AmirulJusticia0507/jogjakia/backend/internal/api"
 	"github.com/AmirulJusticia0507/jogjakia/backend/internal/auth"
+	"github.com/AmirulJusticia0507/jogjakia/backend/internal/clinical"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -86,6 +87,11 @@ func main() {
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
+	if pool != nil {
+		go clinical.RunEpisodeCloser(ctx, pool, time.Hour, func(err error) {
+			log.Printf("clinical episode closer: %v", err)
+		})
+	}
 	go func() {
 		<-ctx.Done()
 		shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)

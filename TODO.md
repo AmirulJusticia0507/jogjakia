@@ -74,7 +74,8 @@ Daftar ini mengurutkan pekerjaan berdasarkan dependensi. Item yang masih berupa 
 - [ ] Tetapkan aturan kompatibilitas laporan K4/K6 historis. **Terblokir:** definisi laporan lama dan sumber data historis belum tersedia.
 - [x] Implementasikan transisi hasil kehamilan secara atomik: catat persalinan/abortus/kematian maternal dan tutup ANC; persalinan membuat PNC bila ibu hidup; bayi lahir hidup mendapat subjek dan episode Neonatal; lahir mati dicatat tanpa episode Neonatal. Kematian berikutnya menutup episode PNC/Neonatal aktif.
 - [ ] Tetapkan alur transisi saat pasien berpindah fasilitas dan validasi hasil bersama pemilik klinis.
-- [ ] Implementasikan penutupan episode PNC dan Neonatal berdasarkan aturan tanggal yang disetujui. **Terblokir:** definisi zona waktu, batas inklusif, dan penanganan kunjungan di luar interval perlu disahkan.
+- [x] Implementasikan penutupan otomatis episode PNC setelah hari ke-42 dan Neonatal setelah hari ke-28 memakai tanggal kalender `Asia/Jakarta`; scheduler berjalan saat API aktif dan memproses episode aktif/on-hold.
+- [ ] Sahkan interpretasi batas waktu/jam KF/KN dan penanganan kunjungan di luar interval sebelum kalkulasi kode dipakai pada Encounter.
 
 Temuan API People-Service dan keputusan integrasi yang masih dibutuhkan dicatat di [deploy/people-service-contract.md](deploy/people-service-contract.md). Dokumentasi lokal belum membuktikan client JogjaKIA telah diizinkan pada deployment.
 

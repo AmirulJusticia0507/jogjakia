@@ -10,9 +10,11 @@ Endpoint berikut memerlukan sesi login dan assignment aktif `kia.nakes` pada `fa
 - `POST /clinical/episodes/{episodeID}/outcomes` secara atomik mencatat persalinan/abortus/kematian maternal dan menutup ANC. Persalinan membuka PNC bila ibu hidup dan membuat subjek serta episode Neonatal bagi bayi lahir hidup. Lahir mati disimpan pada detail kejadian tanpa episode Neonatal.
 - `POST /clinical/episodes/{episodeID}/deaths` mencatat kematian pada episode PNC/Neonatal dan menutup episode tersebut dalam transaksi.
 
+Scheduler backend memeriksa PNC/Neonatal saat startup dan tiap jam. PNC ditutup pada hari kalender Asia/Jakarta setelah hari ke-42; Neonatal setelah hari ke-28. Ia memproses batch dengan `SKIP LOCKED`, sehingga beberapa instance API tidak mengunci episode yang sama.
+
 Payload hasil kehamilan memakai `type_code=persalinan|abortus|kematian`. Untuk persalinan, tiap entri `births` harus berisi `birth_order` unik dan `outcome=live_birth|stillbirth`; data `infant` diwajibkan hanya untuk lahir hidup. `mother_alive` wajib diisi dan menentukan apakah episode PNC dibuka. Kematian bayi setelah lahir dicatat pada episode Neonatal aktif melalui endpoint `/deaths`.
 
-Kalkulasi KF/KN ada sebagai helper backend berdasarkan rentang draft di `SKILLS.md`, belum dipakai untuk Encounter karena endpoint pencatatan kunjungan belum tersedia. Implementasi rentang menganggap batas waktu inklusif (KF/KN1 6–48 jam; KF2/KN2 72 jam–7 hari; KF3/KN3 8–28 hari; KF4 29–42 hari) dan membiarkan celah tanpa kode. Interpretasi kalender/jam dan batas ini harus disahkan pemilik klinis. K1–K8, skrining Catin/Td, penutupan otomatis berdasarkan umur episode, dan rekonsiliasi NIK bayi belum diimplementasikan.
+Kalkulasi KF/KN ada sebagai helper backend berdasarkan rentang draft di `SKILLS.md`, belum dipakai untuk Encounter karena endpoint pencatatan kunjungan belum tersedia. Implementasi rentang menganggap batas waktu inklusif (KF/KN1 6–48 jam; KF2/KN2 72 jam–7 hari; KF3/KN3 8–28 hari; KF4 29–42 hari) dan membiarkan celah tanpa kode. Interpretasi kalender/jam dan batas ini harus disahkan pemilik klinis. K1–K8, skrining Catin/Td, dan rekonsiliasi NIK bayi belum diimplementasikan.
 
 Contoh request persalinan:
 
