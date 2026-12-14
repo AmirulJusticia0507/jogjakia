@@ -48,7 +48,8 @@ Daftar ini mengurutkan pekerjaan berdasarkan dependensi. Item yang masih berupa 
 - [ ] Tetapkan kontrak autentikasi dan verifikasi NIK/DTSEN untuk pengguna non-ASN.
 - [ ] Tetapkan kontrak pemeriksaan NIK/DTSEN serta penyimpanan dokumen KTP.
 - [ ] Bangun alur pengajuan dan dashboard verifikator untuk empat status verifikasi.
-- [ ] Implementasikan RBAC berjenjang dan validasi cakupan wilayah/fasilitas.
+- [x] Implementasikan layanan internal penetapan peran dengan eligibility dan cakupan wilayah/fasilitas berjenjang.
+- [ ] Hubungkan layanan RBAC ke endpoint setelah middleware sesi server tervalidasi tersedia.
 
 ## Fase 2 — Registri subjek dan episode layanan
 

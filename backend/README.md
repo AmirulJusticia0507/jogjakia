@@ -16,3 +16,5 @@ Runner menerapkan berkas SQL berurutan secara atomik dan mencatatnya di `schema_
 Untuk menjalankan API, gunakan `go run ./cmd/api`. Tanpa `DATABASE_URL`, liveness tetap tersedia sedangkan readiness mengembalikan `503`.
 
 Autentikasi ASN tetap menggunakan SSO Pemprov DIY. Pengguna non-ASN harus menggunakan realm Keycloak JogjaKIA yang terpisah; integrasi identity/exchange menunggu provisioning realm dan backend validasi token.
+
+Penetapan peran tersedia sebagai layanan internal di `internal/iam`. Pemanggil wajib memasok ID aktor dari sesi server yang tervalidasi; fungsi menolak pemanggilan tanpa cakupan berjenjang dan memeriksa eligibility ASN/hasil verifikasi di database dalam transaksi. Endpoint HTTP belum diekspos sebelum middleware sesi tepercaya tersedia.
