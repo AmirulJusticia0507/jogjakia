@@ -1,0 +1,6 @@
+.go-build-cache/
+var/
+*.test
+*.out
+Dockerfile
+.dockerignore

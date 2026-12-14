@@ -2,7 +2,7 @@
 
 Dokumen ini merangkum kontrak yang **sudah diimplementasikan** dan keputusan yang **belum ditetapkan**. Jangan menganggap bagian berstatus draf sebagai aturan final. Perubahan kontrak harus disepakati bersama pengelola SSO DIY, pemilik data kependudukan/DTSEN, pemilik domain verifikasi, dan pengelola penyimpanan dokumen.
 
-Status: draf per 14 Desember 2026. Jalur OIDC non-ASN tersedia dan diverifikasi pada Keycloak lokal. Alur pengajuan/verifikasi serta empat status hasil sudah diimplementasikan. Provisioning lingkungan bersama, kontrak DTSEN, penyimpanan produksi, dan kebijakan verifikator masih terbuka.
+Status: draf per 14 Desember 2026. Jalur OIDC non-ASN tersedia dan diverifikasi pada Keycloak lokal. Alur pengajuan/verifikasi serta empat status hasil sudah diimplementasikan. Provisioning lingkungan bersama, kontrak DTSEN, penyimpanan produksi, dan kebijakan verifikator masih terbuka. Audit Vercel pada tanggal yang sama menemukan 0 domain kustom; realm, client ID, dan callback sudah disimpan, tetapi `BACKEND_URL` dan issuer non-ASN belum ada. Lihat [`environments.md`](environments.md).
 
 ## 1. SSO ASN DIY
 
@@ -44,6 +44,23 @@ Kode galat yang mungkin: `authentication_unavailable` (503), `invalid_assertion`
 
 Endpoint `/auth/exchange` hanya boleh dipanggil server BFF; route browser menolak path tersebut.
 
+### 1.4 Permintaan konfirmasi ke pengelola SSO
+
+Discovery `https://sso.jogjaprov.go.id/realms/satriya/.well-known/openid-configuration` sudah diverifikasi merespons dengan issuer yang cocok dan mengiklankan PKCE `S256`. Itu membuktikan kemampuan realm, bukan konfigurasi client `diy-gov` atau callback per lingkungan. Tabel berikut adalah daftar pertanyaan yang perlu dijawab sebelum login dapat dinyatakan terverifikasi.
+
+| No | Pertanyaan | Jawaban yang dibutuhkan | Dampak bila belum ada |
+| --- | --- | --- | --- |
+| S1 | Apakah client `diy-gov` mengaktifkan Standard Flow dan PKCE `S256`? | Status aktif/tidak dan metode PKCE yang diizinkan | Login tidak boleh dianggap terverifikasi. |
+| S2 | Apakah `access_token` berupa JWT bertanda tangan dengan `aud` atau `azp` berisi client ID, atau harus memakai `id_token` sebagai assertion? | Pilihan token dan contoh klaim | Backend dapat menolak token valid atau menerima audience yang salah. |
+| S3 | Apakah UserInfo mengembalikan `sub`, `name`, `email`, dan `nip`? | Daftar klaim, lokasi klaim, dan jaminan keunikan `nip` | Pemetaan identitas dan pembuatan pengguna dapat gagal. |
+| S4 | Callback URI persis apa yang terdaftar untuk Preview dan Production? | Daftar URI tanpa query/fragment | Terjadi `redirect_uri_mismatch`; login berhenti sebelum callback. |
+| S5 | Apakah client public atau confidential? | Jenis client dan kebutuhan `SSO_CLIENT_SECRET` | PKCE atau pertukaran token dapat salah konfigurasi. |
+| S6 | Nama cookie sesi, atribut, masa berlaku, refresh, dan perilaku logout? | Kontrak cookie dan sesi | Sesi tidak konsisten; logout tidak mencabut sesi SSO. |
+| S7 | Apakah diperlukan end-session SSO dan `post_logout_redirect_uri`? | Ya/tidak dan URI yang terdaftar | Logout lokal berhasil tetapi sesi SSO tetap aktif. |
+| S8 | Apakah ada rate limit, IP allowlist, atau persyaratan mTLS untuk token exchange? | Kebijakan akses dan batas | Pertukaran token dapat gagal di lingkungan produksi. |
+
+Jangan mencatat token, kode otorisasi, NIP, atau nilai rahasia pada jawaban atau tiket konfirmasi.
+
 ## 2. Pengguna non-ASN
 
 ### 2.1 Realm dan autentikasi
@@ -53,6 +70,24 @@ Endpoint `/auth/exchange` hanya boleh dipanggil server BFF; route browser menola
 - Client frontend disarankan public client dengan Authorization Code + PKCE `S256`, tanpa implicit flow dan tanpa direct access grant.
 - Registrasi mandiri, verifikasi email/telepon, dan kebijakan OTP belum ditetapkan. Generator OTP pada helper lokal tidak dipakai aplikasi.
 - Kebijakan kata sandi, MFA untuk verifikator, dan pemulihan akun harus ditetapkan sebelum realm diprovisikan ke lingkungan bersama.
+
+### 2.1.1 Kebijakan realm yang perlu diputuskan
+
+Template `deploy/keycloak/jogjakia-realm.json` sudah menetapkan nilai teknis awal: registrasi mandiri nonaktif, brute-force protection aktif (5 kegagalan), sesi idle 30 menit, sesi maksimum 12 jam, dan refresh token tidak dapat dipakai ulang. Nilai berikut adalah **usulan** yang belum boleh dianggap kebijakan final.
+
+| Aspek | Usulan awal | Keputusan yang dibutuhkan |
+| --- | --- | --- |
+| Registrasi mandiri | Nonaktif; akun dibuat melalui alur undangan atau verifikasi yang disetujui | Apakah warga boleh mendaftar sendiri? |
+| Verifikasi email | Wajib sebelum pengajuan verifikasi | Apakah email wajib dan siapa yang mengelola SMTP? |
+| OTP telepon | Belum diaktifkan sampai gateway SMS dan kebijakan biaya tersedia | Apakah OTP diperlukan untuk warga atau hanya verifikator? |
+| MFA | Wajib untuk pemegang peran verifikator; opsional untuk warga | Metode MFA yang diizinkan (TOTP, WebAuthn, SMS)? |
+| Kata sandi | Minimal 12 karakter, pemeriksaan kata sandi bocor, tanpa rotasi paksa | Kebijakan resmi dan pengecualian? |
+| Sesi realm | Idle 30 menit, maksimum 12 jam, rotasi refresh token | Apakah durasi ini sesuai kebijakan keamanan? |
+| Brute force | Aktif, 5 kegagalan, lockout bertahap hingga 15 menit | Ambang dan mekanisme notifikasi? |
+| Pemulihan akun | Reset melalui email; nomor telepon belum dipakai | Kanal resmi dan proses eskalasi? |
+| Peran realm | Jangan menyimpan peran `kia.*` di Keycloak; RBAC tetap di backend | Siapa yang menetapkan peran aplikasi? |
+
+Perubahan kebijakan harus diuji ulang pada instance lokal sebelum realm diimpor ke lingkungan bersama.
 
 ### 2.2 Pemeriksaan NIK dan DTSEN
 
@@ -109,6 +144,27 @@ Keputusan yang belum ditetapkan:
 - Kebijakan audit, retensi, dan akses dokumen.
 - Perlindungan CSRF, rate limit, dan deteksi pengajuan ganda. BFF memeriksa `Origin` untuk request yang mengubah state, tetapi rate limit belum ada.
 
+### 2.5 Input yang diperlukan untuk DTSEN dan penyimpanan KTP
+
+Kontrak berikut belum dapat ditetapkan tanpa jawaban pemilik data dan keamanan. Sampai jawaban tersedia, verifikator mengisi dimensi `dtsen_registered` dan `diy_resident` secara manual berdasarkan pemeriksaan dokumen; status hasil tidak boleh dianggap setara dengan verifikasi DTSEN resmi.
+
+| No | Aspek | Input minimum | Pemilik |
+| --- | --- | --- | --- |
+| D1 | Endpoint DTSEN | Base URL sandbox dan produksi, versi API, dan konektivitas dari backend | Pemilik data kependudukan |
+| D2 | Autentikasi DTSEN | Metode (API key/OAuth/mTLS), secret, header, dan scope yang disetujui | Pemilik data dan keamanan |
+| D3 | Skema respons | Contoh request/response, kode galat, timeout, dan aturan retry | Pemilik data |
+| D4 | Scope data | Field yang boleh dibaca dan disimpan; larangan penyimpanan payload penuh | Pemilik data dan perlindungan data |
+| D5 | Dasar akses dan persetujuan | Dasar hukum, teks persetujuan, dan bukti persetujuan yang disimpan | Pemilik layanan dan hukum |
+| D6 | Audit dan rate limit | Audit per lookup, kuota, dan mekanisme pelaporan penyalahgunaan | Pemilik data dan keamanan |
+| D7 | NIK dan domisili | Normalisasi NIK, aturan keunikan, dan sumber resmi penentuan domisili DIY | Pemilik data |
+| D8 | Peran verifikator | Peran dan cakupan (`kia.diy`/`kia.kabkota`/`kia.faskes`) serta kebutuhan reviewer kedua | Pemilik layanan |
+| D9 | Object storage KTP | Penyedia, bucket privat, region, enkripsi at-rest, dan kontrol akses | Tim platform dan keamanan |
+| D10 | Pemindaian berkas | Pemindai malware, batas tipe/ukuran, dan penanganan berkas mencurigakan | Tim keamanan |
+| D11 | Akses dokumen | Masa berlaku URL bertanda tangan dan audit unduhan beserta aktor/tujuan | Tim keamanan |
+| D12 | Retensi dan penghapusan | Masa simpan, penghapusan setelah ditolak/disetujui, dan permintaan penghapusan | Pemilik data dan hukum |
+| D13 | Pencadangan | Backup dokumen, uji pemulihan, dan perlindungan terhadap penghapusan | Tim platform |
+| D14 | Penyalahgunaan | CSRF, rate limit pengajuan, deteksi pengajuan ganda, dan pemantauan | Tim backend dan keamanan |
+
 ## 3. Bukti implementasi terkait
 
 - Login dan PKCE: [`frontend/src/app/api/auth/login/route.ts`](../frontend/src/app/api/auth/login/route.ts)
@@ -125,9 +181,11 @@ Keputusan yang belum ditetapkan:
 
 ## 4. Keputusan terbuka
 
-1. Jenis token assertion dan klaim NIP dari SSO ASN.
-2. Domain frontend, URL backend, dan callback per lingkungan (lihat [`deploy/environments.md`](environments.md)).
-3. Provisioning realm non-ASN ke lingkungan bersama beserta kebijakan registrasi dan MFA. Realm lokal sudah diverifikasi.
-4. Kontrak DTSEN, dasar akses, dan data minimum yang disimpan.
-5. Penyimpanan produksi, retensi, enkripsi, pemindaian malware, dan audit dokumen KTP.
-6. Peran dan cakupan verifikator untuk empat status verifikasi. Sementara `kia.diy`.
+1. Jenis token assertion, `aud`/`azp`, dan klaim NIP dari SSO ASN (S2–S3).
+2. Domain frontend resmi, URL backend, callback per lingkungan, dan keputusan Deployment Protection pada origin callback (B3–B4, S4; lihat [`environments.md`](environments.md)).
+3. Provisioning realm non-ASN ke lingkungan bersama beserta kebijakan registrasi, OTP/MFA, dan pemulihan akun (B6–B7, 2.1.1). Realm lokal sudah diverifikasi, tetapi bukan pengganti lingkungan bersama.
+4. Kontrak DTSEN, dasar akses, NIK/domisili, dan data minimum yang disimpan (B8, D1–D8).
+5. Penyimpanan produksi, retensi, enkripsi, pemindaian malware, URL bertanda tangan, dan audit dokumen KTP (B9, D9–D14).
+6. Peran dan cakupan verifikator untuk empat status verifikasi (D8). Sementara `kia.diy`.
+7. Kontrak refresh token, masa berlaku sesi, dan end-session SSO (S6–S7).
+8. Subject OIDC admin awal yang terverifikasi dan izin menjalankan bootstrap pada database tujuan (B10).

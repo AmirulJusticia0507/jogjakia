@@ -115,3 +115,15 @@ go run ./cmd/bootstrap-admin
 ```
 
 Perintah bootstrap hanya digunakan operator tepercaya pada database yang dituju; jangan menaruh subject atau kredensial produksi di repositori.
+
+## Container image
+
+`Dockerfile` membangun `api`, `migrate`, dan `bootstrap-admin` ke image Alpine yang berjalan sebagai pengguna non-root. Image ini belum didorong ke registry atau diterapkan ke lingkungan target.
+
+```powershell
+docker build -t jogjakia-backend .
+docker run --rm -p 127.0.0.1:18081:8080 jogjakia-backend
+curl.exe http://127.0.0.1:18081/healthz
+```
+
+Tanpa `DATABASE_URL`, `/healthz` mengembalikan `200` dan `/readyz` mengembalikan `503`. Sediakan `DATABASE_URL`, `SSO_REALM_URL`/`SSO_CLIENT_ID`, `NON_ASN_SSO_*`, dan volume persisten pada `KTP_STORAGE_DIR` (`/var/lib/jogjakia/ktp`). Jalankan `/app/migrate` sebelum `/app/api`.

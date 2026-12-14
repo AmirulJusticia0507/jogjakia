@@ -23,12 +23,14 @@ Daftar ini mengurutkan pekerjaan berdasarkan dependensi. Item yang masih berupa 
 
 - Kerangka monorepo, aplikasi Next.js, login OIDC ASN berbasis PKCE, BFF sesi, manifest PWA, ikon, dan fallback offline statis sudah tersedia di workspace.
 - Proyek Vercel `jogjakia` memakai Root Directory `frontend/` dan terhubung ke GitHub. Deployment Production `main` dan Preview branch `phase-1-verification` berstatus READY. Belum ada domain kustom; alias, callback, dan status deployment dicatat di [deploy/environments.md](deploy/environments.md).
-- Environment Vercel sebagian terisi: `SSO_REALM_URL` ada pada Preview/Production; `SSO_CLIENT_ID=diy-gov` dan `SSO_REDIRECT_URI` disiapkan untuk kedua environment (Preview khusus branch `phase-1-verification`); `DATABASE_URL` hanya ada di Production pada proyek frontend. `BACKEND_URL` dan environment Keycloak non-ASN belum tersedia. Callback belum didaftarkan/diuji oleh pengelola SSO.
+- Environment Vercel sebagian terisi: `SSO_REALM_URL`, `SSO_CLIENT_ID=diy-gov`, dan `SSO_REDIRECT_URI` ada pada Preview/Production (Preview khusus branch `phase-1-verification`); `DATABASE_URL` hanya ada di Production pada proyek frontend. `BACKEND_URL` dan environment Keycloak non-ASN belum tersedia. Callback belum didaftarkan/diuji oleh pengelola SSO.
+- Audit 14 Desember 2026: 0 domain kustom; `GET /api/auth/login` pada deployment publik mengembalikan `307` ke `/login?error=config` dan `/api/backend/me` mengembalikan `503`, sehingga login belum dapat diselesaikan. Alias Git `main` dan alias branch mengembalikan `302` ke Vercel Deployment Protection, sehingga tidak dapat dipakai sebagai callback OAuth selama protection aktif. Nilai `SSO_REDIRECT_URI` Production saat ini menunjuk alias Git yang terlindungi tersebut.
 - Helper lokal mendokumentasikan realm SSO ASN `satriya`, client `diy-gov`, dan pertukaran sesi melalui `/auth/exchange`. Discovery issuer resmi merespons dan mengiklankan PKCE `S256`; status Standard Flow client dan callback masih perlu dikonfirmasi.
 - Backend Go menyediakan `/healthz`, `/readyz`, exchange OIDC ASN, exchange Keycloak non-ASN terkonfigurasi, sesi opaque, `/me`, logout, dan endpoint RBAC. Token diverifikasi lewat discovery/JWKS dan UserInfo; login tetap memerlukan realm/client dan callback yang aktif.
 - Keycloak non-ASN lokal sudah diprovisikan melalui profil Compose `keycloak` (realm `jogjakia`, issuer `http://localhost:8182/realms/jogjakia`). Discovery, import realm, Authorization Code + PKCE, dan login uji non-ASN berhasil; provisioning lingkungan bersama belum dilakukan. Template dan batasan ada di [deploy/keycloak/](deploy/keycloak/README.md).
 - Alur verifikasi non-ASN sudah diimplementasikan: pengajuan multipart dengan KTP, antrean verifikator, keputusan approve/reject, audit akses dokumen, dan empat status hasil yang diturunkan backend. Halaman `/verifikasi` dan `/verifikator` tersedia. Verifikator sementara dibatasi `kia.diy`; kontrak DTSEN, penyimpanan produksi, dan kebijakan verifikator masih terbuka.
 - Skema awal dan migrator telah diverifikasi pada PostgreSQL 17 lokal: container sehat, `pg_isready` menerima koneksi, migrasi dari database kosong berhasil dan idempoten, serta `/healthz` dan `/readyz` mengembalikan `200`. Port host `5432` dan `55432` diblokir rentang port Windows; verifikasi host memakai `65432`.
+- Aset container backend tersedia di `backend/Dockerfile` (`api`, `migrate`, `bootstrap-admin`; berjalan non-root). Build dan smoke test lokal berhasil: `/healthz` `200`, `/readyz` `503` tanpa `DATABASE_URL`. Image belum didorong ke registry dan backend belum dideploy ke lingkungan target, sehingga `BACKEND_URL` masih kosong.
 
 ## Fase 1 — Fondasi, IAM, dan verifikasi
 
@@ -39,26 +41,26 @@ Daftar ini mengurutkan pekerjaan berdasarkan dependensi. Item yang masih berupa 
 - [x] Hubungkan `frontend/` ke proyek Vercel dan buat deployment Preview pertama.
 - [x] Hubungkan Git integration agar perubahan branch membuat deployment Preview otomatis.
 - [x] Siapkan contoh environment Development dan dokumentasikan variable server-only tanpa rahasia di repositori.
-- [ ] Lengkapi dan verifikasi environment Preview serta Production di Vercel. Realm, client ID, dan callback target sudah disimpan; masih perlu URL backend publik HTTPS, konfirmasi Standard Flow/client, serta realm non-ASN bersama. Rujukan: [deploy/environments.md](deploy/environments.md).
+- [ ] Lengkapi dan verifikasi environment Preview serta Production di Vercel. Realm, client ID, dan callback target sudah disimpan; masih perlu URL backend publik HTTPS, konfirmasi Standard Flow/client, origin callback yang tidak terlindungi Deployment Protection, serta realm non-ASN bersama. Rujukan: [deploy/environments.md](deploy/environments.md).
 - [x] Tetapkan model akses API melalui BFF server-side; CORS browser tetap ditutup selama API tidak diakses langsung lintas origin.
-- [ ] Tetapkan domain frontend, URL API backend, dan callback SSO/OAuth per lingkungan. Alias Vercel dan callback target tersedia, tetapi domain kustom/backend belum ada serta callback belum didaftarkan ke SSO. Draf: [deploy/environments.md](deploy/environments.md).
+- [ ] Tetapkan domain frontend, URL API backend, dan callback SSO/OAuth per lingkungan. Alias Vercel dan callback target tersedia, tetapi domain kustom/backend belum ada, callback belum didaftarkan ke SSO, dan alias Git saat ini terlindungi Vercel Deployment Protection. Draf: [deploy/environments.md](deploy/environments.md).
 - [x] Tambahkan konfigurasi Docker Compose PostgreSQL 17 dengan volume persisten dan port loopback.
 - [x] Jalankan PostgreSQL 17, verifikasi `pg_isready`, dan eksekusi runner migrasi dari database kosong; port host `5432`/`55432` diblokir rentang port Windows, verifikasi host memakai `65432`.
 - [x] Tetapkan runner migrasi transaksional serta skema awal pengguna, pengajuan verifikasi, penetapan peran, wilayah DIY, dan fasilitas kesehatan.
 - [x] Catat kontrak awal SSO ASN DIY (realm `satriya`, client `diy-gov`, redirect OIDC/PKCE, exchange `/auth/exchange`) dari helper lokal.
 - [x] Verifikasi OIDC discovery issuer SSO ASN dan dukungan PKCE `S256`.
-- [ ] Konfirmasi Standard Flow client, audience/authorized party, klaim UserInfo, callback URI, dan cookie sesi dengan pengelola SSO. Draf kontrak dan daftar pertanyaan: [deploy/identity-contract.md](deploy/identity-contract.md).
+- [ ] Konfirmasi Standard Flow client, audience/authorized party, klaim UserInfo, callback URI, dan cookie sesi dengan pengelola SSO. Draf kontrak dan daftar pertanyaan: [deploy/identity-contract.md](deploy/identity-contract.md). Tabel S1–S8 siap dikirim; belum ada jawaban pengelola SSO.
 - [x] Siapkan jalur login OIDC non-ASN yang terpisah, dikonfigurasi dengan issuer/client Keycloak tersendiri, dan membuat akun awal berstatus belum terverifikasi.
 - [x] Implementasikan validasi assertion ASN di backend, sesi opaque server-side, profil `/me`, logout, dan middleware sesi.
 - [x] Sambungkan endpoint penetapan peran ke actor ID tepercaya dari sesi server.
-- [ ] Provision realm Keycloak JogjaKIA yang terpisah untuk pengguna non-ASN pada lingkungan bersama. Realm lokal sudah diimpor dan diverifikasi; TLS, database persisten, domain, dan callback lingkungan bersama belum tersedia. Template: [deploy/keycloak/](deploy/keycloak/README.md).
-- [ ] Tetapkan kebijakan realm non-ASN, registrasi, OTP/MFA, dan verifikasi identitas. Draf: [deploy/identity-contract.md](deploy/identity-contract.md).
-- [ ] Tetapkan kontrak pemeriksaan NIK/DTSEN serta penyimpanan dokumen KTP. Draf: [deploy/identity-contract.md](deploy/identity-contract.md).
+- [ ] Provision realm Keycloak JogjaKIA yang terpisah untuk pengguna non-ASN pada lingkungan bersama. Realm lokal sudah diimpor dan diverifikasi; TLS, database persisten, domain, dan callback lingkungan bersama belum tersedia. Template: [deploy/keycloak/](deploy/keycloak/README.md). Origin callback bersama harus publik dan tidak terlindungi Vercel Deployment Protection.
+- [ ] Tetapkan kebijakan realm non-ASN, registrasi, OTP/MFA, dan verifikasi identitas. Draf: [deploy/identity-contract.md](deploy/identity-contract.md). Usulan dan keputusan yang dibutuhkan ada di bagian 2.1.1; belum ada persetujuan pemilik layanan.
+- [ ] Tetapkan kontrak pemeriksaan NIK/DTSEN serta penyimpanan dokumen KTP. Draf: [deploy/identity-contract.md](deploy/identity-contract.md). Daftar input D1–D14 ada di bagian 2.5; kredensial, dasar akses, object storage, dan retensi belum tersedia.
 - [x] Bangun alur pengajuan dan dashboard verifikator untuk empat status verifikasi. Backend menurunkan status dari dimensi `dtsen_registered` dan `diy_resident`; verifikator sementara dibatasi `kia.diy` sampai pemetaan peran ditetapkan.
 - [x] Implementasikan layanan internal penetapan peran dengan eligibility dan cakupan wilayah/fasilitas berjenjang.
 - [x] Hubungkan layanan RBAC ke endpoint dengan aktor dari sesi server tervalidasi.
 - [x] Sediakan perintah operator satu-kali untuk bootstrap admin DIY pertama setelah akun ASN masuk SSO.
-- [ ] Jalankan bootstrap pada lingkungan tujuan setelah subject OIDC admin awal ditetapkan dan diverifikasi.
+- [ ] Jalankan bootstrap pada lingkungan tujuan setelah subject OIDC admin awal ditetapkan dan diverifikasi. Belum dijalankan: subject, database tujuan, dan izin operator belum tersedia.
 
 ## Fase 2 — Registri subjek dan episode layanan
 
@@ -106,5 +108,5 @@ Temuan API People-Service dan keputusan integrasi yang masih dibutuhkan dicatat 
 - [x] Siapkan build dan deployment Preview Vercel untuk aplikasi frontend.
 - [x] Aktifkan pipeline deployment Git Vercel; deployment `main` otomatis telah berstatus READY.
 - [ ] Isi konfigurasi Production dan verifikasi login, domain, callback, serta backend sebelum rilis fungsional.
-- [ ] Deploy backend Go, PostgreSQL, penyimpanan dokumen, dan worker integrasi pada layanan terpisah yang memenuhi kebutuhan operasional dan tata kelola data.
+- [ ] Deploy backend Go, PostgreSQL, penyimpanan dokumen, dan worker integrasi pada layanan terpisah yang memenuhi kebutuhan operasional dan tata kelola data. Image `backend/Dockerfile` sudah diuji lokal, tetapi registry, host, database, dan object storage belum dipilih.
 - [ ] Verifikasi domain, HTTPS, environment variables, callback autentikasi, CORS, backup, dan pemantauan sebelum rilis produksi.
