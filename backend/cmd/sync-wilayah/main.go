@@ -15,6 +15,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -194,6 +195,13 @@ func applySnapshot(ctx context.Context, pool *pgxpool.Pool, rows []wilayah, sour
 	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('jogjakia:wilayah-sync'))`); err != nil {
 		return fmt.Errorf("lock wilayah sync: %w", err)
 	}
+	if _, err := tx.Exec(ctx, `CREATE TEMP TABLE wilayah_sync_stage (
+		kode text PRIMARY KEY, nama text NOT NULL, level text NOT NULL,
+		parent_kode text, kode_bps text
+	) ON COMMIT DROP`); err != nil {
+		return fmt.Errorf("create import staging table: %w", err)
+	}
+	copyRows := make([][]any, 0, len(rows))
 	for _, row := range rows {
 		var parent any
 		if row.parent != "" {
@@ -203,15 +211,21 @@ func applySnapshot(ctx context.Context, pool *pgxpool.Pool, rows []wilayah, sour
 		if row.kodeBPS != "" {
 			kodeBPS = row.kodeBPS
 		}
-		_, err := tx.Exec(ctx, `
+		copyRows = append(copyRows, []any{row.kode, row.nama, row.level, parent, kodeBPS})
+	}
+	if _, err := tx.CopyFrom(ctx, pgx.Identifier{"wilayah_sync_stage"},
+		[]string{"kode", "nama", "level", "parent_kode", "kode_bps"}, pgx.CopyFromRows(copyRows)); err != nil {
+		return fmt.Errorf("copy snapshot to staging table: %w", err)
+	}
+	for _, level := range []string{"PROVINSI", "KABUPATEN_KOTA", "KECAMATAN", "DESA_KELURAHAN"} {
+		if _, err := tx.Exec(ctx, `
 			INSERT INTO wilayah (kode, nama, level, parent_kode, kode_bps, synced_at, sync_source)
-			VALUES ($1, $2, $3, $4, $5, now(), $6)
+			SELECT kode, nama, level, parent_kode, kode_bps, now(), $1
+			FROM wilayah_sync_stage WHERE level = $2 ORDER BY kode
 			ON CONFLICT (kode) DO UPDATE SET nama = EXCLUDED.nama, level = EXCLUDED.level,
 				parent_kode = EXCLUDED.parent_kode, kode_bps = EXCLUDED.kode_bps,
-				synced_at = EXCLUDED.synced_at, sync_source = EXCLUDED.sync_source`,
-			row.kode, row.nama, row.level, parent, kodeBPS, source)
-		if err != nil {
-			return fmt.Errorf("upsert wilayah %q: %w", row.kode, err)
+				synced_at = EXCLUDED.synced_at, sync_source = EXCLUDED.sync_source`, source, level); err != nil {
+			return fmt.Errorf("upsert wilayah level %s: %w", level, err)
 		}
 	}
 	if _, err := tx.Exec(ctx, `INSERT INTO wilayah_sync_runs (source, source_release, file_sha256, imported_count) VALUES ($1, $2, $3, $4)`, source, release, checksum, len(rows)); err != nil {

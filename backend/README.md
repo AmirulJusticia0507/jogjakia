@@ -44,10 +44,12 @@ Base URL adalah server Go (default lokal `http://localhost:8080`). API menerima 
 
 Tabel `wilayah` mendukung hierarki provinsi → kabupaten/kota → kecamatan → desa/kelurahan. Untuk memuat dataset, ekspor atau konversi rilis referensi resmi yang telah ditinjau ke CSV kanonis dengan kolom tepat `kode,nama,level,parent_kode,kode_bps`. `kode` harus berupa kode administrasi yang dipakai aplikasi; `kode_bps` opsional menyimpan padanan kode BPS. Contoh format ada di `examples/wilayah.template.csv`.
 
+Snapshot yang saat ini dimuat: `data/wilayah-indonesia.csv`, mirror komunitas berdasarkan Kepmendagri 300.2.2-2138/2025 jo. 300.2.2-2430/2025, pembaruan sumber 13 Februari 2026. Atribusi, normalisasi, checksum, dan lisensi ada di `data/README.md`. Snapshot ini berisi 91.599 baris: 38 provinsi, 514 kabupaten/kota, 7.285 kecamatan, dan 83.762 desa/kelurahan. Jumlah yang sama sudah diverifikasi di database lokal dan Neon.
+
 Periksa file terlebih dahulu dalam mode dry-run (jalankan dari direktori `backend`):
 
 ```powershell
-go run ./cmd/sync-wilayah -file .\wilayah-indonesia.csv -source "Kemendagri" -release "YYYY-MM"
+go run ./cmd/sync-wilayah -file .\data\wilayah-indonesia.csv -source "Kemendagri mirror cahyadsn/wilayah" -release "Kepmendagri 300.2.2-2430/2025; upstream 2026-02-13"
 ```
 
 Importer memeriksa kode ganda, level, seluruh induk, dan urutan hierarki. Setelah hasil validasi sesuai, jalankan dengan flag `-apply` dan `DATABASE_URL` untuk melakukan upsert dalam satu transaksi. Perintah mencatat checksum SHA-256 dan jumlah baris di `wilayah_sync_runs`; setiap baris menyimpan sumber dan waktu sinkronisasi. Aman dijalankan ulang untuk rilis yang sama. Baris yang tidak ada di snapshot baru tidak dihapus otomatis agar referensi klinis dan relasi lama tidak rusak; tinjau laporan perubahan sebelum menonaktifkan kode lama. Impor dikunci agar dua proses sinkronisasi tidak berjalan bersamaan.
@@ -56,7 +58,7 @@ Contoh:
 
 ```powershell
 $env:DATABASE_URL = "<connection string dari secret manager>"
-go run ./cmd/sync-wilayah -file .\wilayah-indonesia.csv -source "Kemendagri" -release "YYYY-MM" -apply
+go run ./cmd/sync-wilayah -file .\data\wilayah-indonesia.csv -source "Kemendagri mirror cahyadsn/wilayah" -release "Kepmendagri 300.2.2-2430/2025; upstream 2026-02-13" -apply
 ```
 
 Rute `GET /wilayah?filter[level]=desa&filter[induk_kode]=<kode-kecamatan>&page[number]=1&page[size]=10` menyediakan navigasi bertingkat berhalaman. Gunakan filter induk, bukan mengunduh seluruh desa ke browser.
