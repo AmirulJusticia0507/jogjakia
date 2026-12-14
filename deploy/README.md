@@ -3,6 +3,8 @@
 Frontend Next.js dideploy ke Vercel dengan Root Directory `frontend/`. Backend Go, PostgreSQL, object storage, dan worker integrasi dideploy sebagai layanan terpisah.
 
 - [Konfigurasi lingkungan](environments.md) — matriks variabel, domain, callback, CORS, dan cookie per lingkungan.
+- [Backend Railway](railway.md) — image Docker backend Go, konfigurasi service, environment, migrasi, dan batas kesiapan dokumen/SATUSEHAT.
+- [Runbook operasional](operations.md) — health checks, audit, backup/pemulihan, monitoring, dan kegagalan integrasi.
 - [Kontrak identitas dan verifikasi](identity-contract.md) — SSO ASN, draf kontrak non-ASN, NIK/DTSEN, dan dokumen KTP.
 - [Template realm Keycloak non-ASN](keycloak/README.md) — template draf yang belum diprovisikan.
 

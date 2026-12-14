@@ -102,10 +102,21 @@ Temuan API People-Service dan keputusan integrasi yang masih dibutuhkan dicatat 
 
 ## Fase 5 — Kesiapan operasional
 
-- [ ] Dokumentasikan strategi audit, backup, pemantauan, dan pemulihan kegagalan integrasi.
+- [ ] Selesaikan strategi audit, backup, pemantauan, dan pemulihan kegagalan integrasi. Draf kondisi dan runbook ada di [deploy/operations.md](deploy/operations.md); RPO/RTO, retensi, alert, uji restore, audit klinis, dan prosedur worker masih harus disepakati/diverifikasi.
 - [ ] Tetapkan kontrol akses serta kebijakan retensi untuk data klinis dan dokumen identitas.
 - [x] Siapkan build dan deployment Preview Vercel untuk aplikasi frontend.
 - [x] Aktifkan pipeline deployment Git Vercel; deployment `main` otomatis telah berstatus READY.
 - [ ] Isi konfigurasi Production dan verifikasi login, domain, callback, serta backend sebelum rilis fungsional.
-- [ ] Deploy backend Go, PostgreSQL, penyimpanan dokumen, dan worker integrasi pada layanan terpisah yang memenuhi kebutuhan operasional dan tata kelola data.
+  - [x] Frontend Next.js memiliki deployment Production di Vercel dengan alias HTTPS.
+  - [ ] Tetapkan domain frontend final dan samakan `SSO_REDIRECT_URI` dengan `https://<domain>/api/auth/callback`; daftarkan callback itu di client SSO.
+  - [ ] Isi `BACKEND_URL` ke API Go publik ber-HTTPS, lalu verifikasi `/api/backend/me` (saat ini melaporkan 503 karena backend belum tersedia/terkonfigurasi).
+  - [ ] Lengkapi environment non-ASN Production dan verifikasi login ASN serta non-ASN end-to-end. Login saat ini kembali dengan `error=config`; konfigurasi callback/issuer Production perlu diperbaiki.
+- [ ] Deploy backend Go di Railway; frontend tetap di Vercel. Panduan service dan Dockerfile tersedia di [deploy/railway.md](deploy/railway.md). Service belum dibuat: Railway CLI gagal menemukan home directory di sandbox, `RAILWAY_TOKEN` tidak tersedia, dan Docker daemon tidak dapat diakses.
+  - [x] PostgreSQL Neon dan migrasi database tersedia; koneksi database yang ada pada proyek Vercel frontend tidak menggantikan API Go.
+  - [ ] Buat service backend Railway, isi secret server, jalankan migrasi terkontrol, dan tetapkan domain HTTPS untuk Preview/Production.
+  - [ ] Siapkan object storage privat untuk dokumen KTP, retensi/penghapusan, dan kontrol akses; penyimpanan lokal belum layak untuk deployment terdistribusi.
+  - [ ] Deploy worker SATUSEHAT setelah kredensial, organisasi, profil FHIR, dan kebijakan retry/idempotensi disahkan; outbox/worker belum diimplementasikan.
 - [ ] Verifikasi domain, HTTPS, environment variables, callback autentikasi, CORS, backup, dan pemantauan sebelum rilis produksi.
+  - [x] Alias Vercel memakai HTTPS; akses BFF same-origin tidak memerlukan CORS browser lintas origin.
+  - [ ] Verifikasi domain final, environment Vercel aktif pada deployment terbaru, callback terdaftar, serta konektivitas backend dari Vercel.
+  - [ ] Tetapkan backup PostgreSQL dan dokumen, uji pemulihan, serta pemantauan/alert untuk API, database, storage, dan worker.
