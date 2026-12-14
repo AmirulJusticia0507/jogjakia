@@ -19,15 +19,30 @@ Daftar ini mengurutkan pekerjaan berdasarkan dependensi. Item yang masih berupa 
 - Hindari ornamen budaya yang mengurangi keterbacaan atau kesan profesional. Jangan gunakan lambang resmi pemerintah tanpa aset dan pedoman penggunaan yang disetujui.
 - Arah visual tidak mengubah terminologi, keputusan, atau aturan klinis. Validasi warna, logo, dan aset merek terhadap pedoman resmi DIY sebelum rilis.
 
+## Status eksekusi dan blocker
+
+- Kerangka monorepo, aplikasi Next.js, login OIDC ASN berbasis PKCE, BFF sesi, manifest PWA, ikon, dan fallback offline statis sudah tersedia di workspace.
+- Proyek belum terhubung ke akun Vercel. Deployment Preview dan pengaturan environment/domain di Vercel belum dapat diverifikasi dari workspace ini.
+- Helper lokal mendokumentasikan realm SSO ASN `satriya`, client `diy-gov`, dan pertukaran sesi melalui `/auth/exchange`. Standard Flow/PKCE serta callback URI harus dikonfirmasi dengan pengelola SSO.
+- Backend Go lokal saat ini baru menyediakan `/healthz`; `BACKEND_URL` harus menunjuk ke backend/identity-service yang benar-benar menyediakan `/auth/exchange` sebelum login dapat berhasil.
+- Realm Keycloak JogjaKIA untuk non-ASN belum diprovisikan. Endpoint generator OTP helper tidak digunakan oleh aplikasi.
+- Compose PostgreSQL tersedia, tetapi layanan database, migrasi, dan data wilayah belum dijalankan/divalidasi.
+
 ## Fase 1 — Fondasi, IAM, dan verifikasi
 
-- [ ] Tetapkan struktur monorepo untuk backend Go, frontend Next.js, dan konfigurasi deployment.
-- [ ] Buat proyek Next.js App Router di Vercel dan siapkan deployment Preview untuk branch kerja.
-- [ ] Siapkan pemisahan environment Development, Preview, dan Production serta dokumentasikan pengelolaan environment variables tanpa rahasia di repositori.
+- [x] Tetapkan struktur monorepo untuk backend Go, frontend Next.js, dan konfigurasi deployment.
+- [x] Buat aplikasi Next.js App Router di workspace.
+- [ ] Hubungkan aplikasi ke proyek Vercel dan siapkan deployment Preview untuk branch kerja.
+- [x] Siapkan contoh environment Development dan dokumentasikan variable server-only tanpa rahasia di repositori.
+- [ ] Isi dan verifikasi environment Preview serta Production di Vercel setelah proyek terhubung.
 - [ ] Tetapkan domain frontend, URL API backend, CORS, dan callback SSO/OAuth per lingkungan.
-- [ ] Siapkan PostgreSQL 17 dan alur migrasi database.
+- [x] Tambahkan konfigurasi Docker Compose PostgreSQL 17 dengan volume persisten dan port loopback.
+- [ ] Jalankan PostgreSQL, verifikasi healthcheck, dan tetapkan alur migrasi database.
 - [ ] Buat migrasi awal untuk pengguna, penetapan peran, wilayah DIY, dan fasilitas kesehatan.
-- [ ] Tetapkan kontrak SSO Pemprov DIY (OIDC) dan Google OAuth2.
+- [x] Catat kontrak awal SSO ASN DIY (realm `satriya`, client `diy-gov`, redirect OIDC/PKCE, exchange `/auth/exchange`) dari helper lokal.
+- [ ] Konfirmasi Standard Flow/PKCE, callback URI, dan nama/atribut cookie dengan pengelola SSO serta backend identity-service.
+- [ ] Provision realm Keycloak JogjaKIA yang terpisah untuk pengguna non-ASN.
+- [ ] Tetapkan kontrak autentikasi dan verifikasi NIK/DTSEN untuk pengguna non-ASN.
 - [ ] Tetapkan kontrak pemeriksaan NIK/DTSEN serta penyimpanan dokumen KTP.
 - [ ] Bangun alur pengajuan dan dashboard verifikator untuk empat status verifikasi.
 - [ ] Implementasikan RBAC berjenjang dan validasi cakupan wilayah/fasilitas.
@@ -52,10 +67,10 @@ Daftar ini mengurutkan pekerjaan berdasarkan dependensi. Item yang masih berupa 
 
 ## Fase 4 — PWA dan pengalaman pengguna
 
-- [ ] Implementasikan Web App Manifest, ikon, warna tema, dan metadata instalasi PWA.
-- [ ] Pastikan portal responsif dan dapat dipasang pada browser/perangkat yang kompatibel.
-- [ ] Siapkan service worker untuk aset statis dan app shell yang aman; kecualikan API klinis, token, dan data identitas dari cache offline secara default.
-- [ ] Definisikan pembaruan service worker agar rilis versi baru tidak mengganggu alur klinis.
+- [x] Implementasikan Web App Manifest, ikon, warna tema, dan metadata instalasi PWA.
+- [x] Pastikan portal responsif dan dapat dipasang pada browser/perangkat yang kompatibel.
+- [x] Siapkan service worker untuk aset statis dan app shell yang aman; kecualikan API klinis, token, dan data identitas dari cache offline secara default.
+- [x] Definisikan pembaruan service worker agar rilis versi baru tidak mengganggu alur klinis.
 - [ ] Validasi pengalaman PWA pada perangkat dan browser target.
 
 ## Fase 5 — Kesiapan operasional

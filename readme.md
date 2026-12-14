@@ -16,8 +16,8 @@ Sistem rekam medis elektronik (EMR) untuk pencatatan berkelanjutan kesehatan ibu
 
 ### Autentikasi dan verifikasi
 
-- ASN Pemerintah DIY masuk melalui SSO/OIDC.
-- Pengguna non-ASN masuk melalui Google OAuth2, lalu mengajukan verifikasi identitas melalui pemeriksaan NIK, DTSEN, dokumen KTP, dan nomor telepon.
+- ASN Pemerintah DIY masuk melalui SSO/OIDC Pemprov DIY (realm `satriya`).
+- Pengguna non-ASN akan memakai realm Keycloak JogjaKIA yang dikelola terpisah; realm ini belum diprovisikan. Verifikasi identitas melalui NIK, DTSEN, dokumen KTP, dan nomor telepon tetap dilakukan sebagai proses tersendiri.
 - Verifikator menetapkan status kependudukan dan kecocokan DTSEN.
 
 ### Penetapan peran berjenjang
@@ -38,19 +38,21 @@ Sistem membedakan kunjungan reguler dari kunjungan yang terikat episode. Siklus 
 - **Deployment frontend:** Vercel.
 - **Integrasi:** SSO DIY, DTSEN, People-Service, object storage, dan SATUSEHAT FHIR R4.
 
-Rancangan PWA mencakup manifest, ikon aplikasi, pengalaman instalasi, dan strategi cache yang aman untuk data kesehatan. Deployment Vercel mencakup konfigurasi environment per lingkungan serta domain dan callback autentikasi. Rincian operasional ada di [arsitektur sistem](ARCHITECTURE.md#5-pwa-dan-deployment-vercel).
+Rancangan PWA mencakup manifest, ikon aplikasi, pengalaman instalasi, dan strategi cache yang aman untuk data kesehatan. Jalur ASN menggunakan redirect OIDC dengan PKCE; autentikasi dan token exchange berjalan di server, sedangkan sesi disimpan sebagai cookie HttpOnly. Deployment Vercel mencakup konfigurasi environment per lingkungan serta domain dan callback autentikasi. Rincian operasional ada di [arsitektur sistem](ARCHITECTURE.md#6-pwa-dan-deployment-vercel).
 
 ## Struktur repositori
 
 ```text
 .
+├── backend/     # layanan API Go
+├── frontend/    # aplikasi Next.js PWA
+├── deploy/      # panduan deployment layanan pendukung
+├── docker-compose.yml
+├── vercel.json
 ├── readme.md
 ├── ARCHITECTURE.md
 ├── DESIGN.md
 ├── AGENTS.md
 ├── SKILLS.md
-├── TODO.md
-├── backend/     # layanan Go
-├── frontend/    # aplikasi Next.js
-└── deploy/      # konfigurasi deployment
+└── TODO.md
 ```

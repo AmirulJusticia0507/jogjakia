@@ -5,11 +5,12 @@
 Backend dirancang sebagai **modular monolith** agar perubahan yang terkait dalam satu alur klinis dapat dijalankan dalam transaksi database yang konsisten. Contohnya, pencatatan persalinan perlu menutup episode ANC, membuat subjek bayi bila lahir hidup, dan membuka episode PNC serta Neonatal.
 
 ```text
-[Next.js Web Portal]
-       │ HTTPS / REST JSON + Bearer JWT
+[Next.js PWA / Server-side BFF]
+       │ HTTPS + HttpOnly opaque session
        ▼
 [Go API: middleware dan modul domain]
-       ├── Autentikasi: SSO DIY (OIDC) dan Google OAuth2
+       ├── Autentikasi ASN: SSO DIY (OIDC)
+       ├── Autentikasi non-ASN: realm Keycloak JogjaKIA (diprovisikan terpisah)
        ├── Verifikasi: pemeriksaan status verifikasi pengguna
        ├── Otorisasi: RBAC dengan cakupan DIY → Kab/Kota → Faskes → Nakes
        ├── Identitas dan verifikasi ── DTSEN API, penyimpanan dokumen
@@ -23,24 +24,29 @@ Backend dirancang sebagai **modular monolith** agar perubahan yang terkait dalam
 
 Worker outbox mengirimkan resource ke SATUSEHAT secara asinkron. Status pengiriman dan percobaan ulang disimpan agar kegagalan integrasi tidak membatalkan pencatatan klinis lokal.
 
-Frontend Next.js direncanakan berjalan sebagai PWA dan di-host di Vercel. Backend Go, PostgreSQL, penyimpanan dokumen, dan worker integrasi merupakan layanan terpisah.
+Frontend Next.js direncanakan berjalan sebagai PWA dan di-host di Vercel. Route BFF Next.js meneruskan request terautentikasi ke backend Go. PostgreSQL, penyimpanan dokumen, dan worker integrasi merupakan layanan terpisah.
 
 ## 2. Autentikasi dan verifikasi
 
 ### ASN Pemerintah DIY
 
-1. Pengguna masuk melalui SSO DIY berbasis OIDC.
-2. Sistem memetakan klaim identitas yang diperlukan, seperti NIP atau NIK.
-3. Akun ditandai sebagai `ASN_DIY` dengan status verifikasi ASN.
-4. Kelayakan penetapan peran diperiksa oleh backend sesuai aturan pada [AGENTS.md](AGENTS.md).
+1. Pengguna memilih masuk dengan SSO ASN DIY. Browser diarahkan ke realm Keycloak `satriya` milik Pemprov DIY.
+2. Aplikasi menggunakan OIDC Authorization Code dengan PKCE. Login dan MFA/OTP ditangani halaman resmi SSO; JogjaKIA tidak menerima kata sandi atau secret OTP.
+3. Callback server menukar authorization code menjadi token di sisi server, lalu mengirim access token sebagai `X-User-Assertion` ke endpoint backend `/auth/exchange`.
+4. Backend/identity-service memvalidasi assertion dan mengeluarkan cookie sesi opaque `HttpOnly`. Token tidak dikirim ke JavaScript atau disimpan di browser storage.
+5. Klaim identitas yang diperlukan—seperti NIP—dipetakan menjadi akun `ASN_DIY`. Kelayakan penetapan peran diperiksa backend sesuai [AGENTS.md](AGENTS.md).
+
+Jalur ini memerlukan client SSO dengan Standard Flow dan PKCE aktif, callback URI yang didaftarkan untuk tiap lingkungan, serta endpoint backend `/auth/exchange` yang mengembalikan cookie `session`/`refresh_token`. Konfigurasi client yang tersedia pada helper lokal perlu dikonfirmasi dengan pengelola SSO sebelum Preview/Production.
 
 ### Pengguna non-ASN
 
-1. Pengguna masuk melalui Google OAuth2 dan akun berstatus `UNVERIFIED`.
-2. Pengguna mengirim NIK dan nama untuk pemeriksaan DTSEN.
+1. Pengguna akan masuk melalui realm Keycloak JogjaKIA yang dikelola terpisah dari SSO ASN Pemprov DIY.
+2. Setelah realm internal diprovisikan, akun yang belum diverifikasi mengajukan NIK dan nama untuk pemeriksaan DTSEN.
 3. Jika ditemukan, metadata DTSEN ditampilkan sebagai data referensi. Jika tidak ditemukan, pengguna mengisi biodata secara manual.
 4. Pengguna melengkapi nomor telepon dan mengunggah dokumen KTP.
 5. Verifikator memeriksa pengajuan dan menetapkan status yang sesuai.
+
+Jangan menggunakan SSO ASN untuk warga atau tenaga kesehatan non-ASN. Realm Keycloak internal dan federasi identity provider lain belum dibuat.
 
 Status hasil verifikasi yang dirancang:
 
@@ -108,3 +114,11 @@ Struktur ini adalah rancangan, bukan bukti bahwa seluruh integrasi atau aturan t
 - Atur domain, URL API backend, CORS, serta callback SSO/OAuth untuk setiap lingkungan.
 - Backend Go, PostgreSQL, penyimpanan dokumen identitas, dan worker integrasi SATUSEHAT tetap membutuhkan hosting/layanan tersendiri yang dapat diakses secara aman.
 - Sebelum produksi, validasi lokasi pemrosesan dan penyimpanan data, akses log, pengelolaan rahasia, backup, serta kebutuhan kepatuhan organisasi.
+
+### SSO ASN dari aplikasi Next.js
+
+- Route `/api/auth/login` membuat `state` dan PKCE verifier, lalu mengarahkan pengguna ke realm SSO ASN DIY. Callback menggunakan URI eksplisit dari `SSO_REDIRECT_URI`.
+- Route `/api/auth/callback` memvalidasi `state`, menukar code di server, dan meneruskan assertion ke `BACKEND_URL/auth/exchange`.
+- Cookie sesi opaque yang diizinkan (`session`, `refresh_token`) disimpan sebagai cookie `HttpOnly` pada origin aplikasi. Route `/api/backend/*` meneruskan cookie tersebut ke backend; assertion login dan cookie lain tidak diteruskan dari browser.
+- Konfigurasi rahasia (`SSO_CLIENT_SECRET`, bila client confidential) hanya boleh ada di environment server dan tidak memakai prefix `NEXT_PUBLIC_`.
+- Alur ini memerlukan backend/identity-service yang menyediakan `/auth/exchange`; server API lokal saat ini baru menyediakan health check.
