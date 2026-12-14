@@ -56,7 +56,7 @@ go run ./cmd/migrate
 
 Pilih `POSTGRES_PORT` loopback di luar rentang port yang dikecualikan Windows/Hyper-V. Pada mesin pengembangan ini `5432` dan `55432` tidak dapat di-bind, sedangkan `65432` dapat dipakai. Jika port host tetap tidak tersedia, jalankan PostgreSQL pada jaringan Docker terisolasi tanpa memetakan port host, lalu jalankan migrasi dari container pada jaringan yang sama.
 
-Runner menerapkan berkas SQL berurutan secara atomik dan mencatatnya di `schema_migrations`. Migrasi awal membuat registri wilayah DIY, fasilitas, pengguna, sesi, pengajuan verifikasi, dan penetapan peran. Migrasi klinis menambah struktur resource KIA serta master data wilayah, posyandu, dusun, dan referensi vaksin. Data fasilitas, posyandu, dusun, desa/kelurahan, dan KFA vaksin belum di-seed karena memerlukan sumber resmi yang tervalidasi.
+Runner menerapkan berkas SQL berurutan secara atomik dan mencatatnya di `schema_migrations`. Migrasi awal membuat registri wilayah DIY, fasilitas, pengguna, sesi, pengajuan verifikasi, dan penetapan peran. Migrasi klinis menambah struktur resource KIA serta master data wilayah, posyandu, dusun, dan referensi vaksin. Migrasi `0007_profesi_referensi.sql` mengisi 14 profesi dari katalog healthcare-be. Data fasilitas, posyandu, dusun, desa/kelurahan, dan KFA vaksin lainnya belum tersedia pada database sumber yang ditelaah.
 
 Jangan mengubah berkas migrasi yang sudah pernah diterapkan pada suatu lingkungan; runner hanya mencatat nama berkas. Tambahkan migrasi baru bernomor urut untuk perubahan skema berikutnya. Untuk database lokal yang tidak lagi konsisten, hentikan container, hapus volume, lalu jalankan ulang migrasi:
 
