@@ -40,7 +40,8 @@ Daftar ini mengurutkan pekerjaan berdasarkan dependensi. Item yang masih berupa 
 - [ ] Tetapkan domain frontend, URL API backend, CORS, dan callback SSO/OAuth per lingkungan.
 - [x] Tambahkan konfigurasi Docker Compose PostgreSQL 17 dengan volume persisten dan port loopback.
 - [ ] Jalankan PostgreSQL, verifikasi healthcheck, dan tetapkan alur migrasi database.
-- [ ] Buat migrasi awal untuk pengguna, penetapan peran, wilayah DIY, dan fasilitas kesehatan.
+- [ ] Jalankan PostgreSQL dan verifikasi healthcheck; Docker gagal bind localhost:55432 pada sandbox ini.
+- [x] Tetapkan runner migrasi transaksional serta skema awal pengguna, pengajuan verifikasi, penetapan peran, wilayah DIY, dan fasilitas kesehatan.
 - [x] Catat kontrak awal SSO ASN DIY (realm `satriya`, client `diy-gov`, redirect OIDC/PKCE, exchange `/auth/exchange`) dari helper lokal.
 - [ ] Konfirmasi Standard Flow/PKCE, callback URI, dan nama/atribut cookie dengan pengelola SSO serta backend identity-service.
 - [ ] Provision realm Keycloak JogjaKIA yang terpisah untuk pengguna non-ASN.
