@@ -51,15 +51,14 @@ func (v *OIDCVerifier) User(ctx context.Context, accessToken string) (Identity, 
 		return empty, ErrInvalidAssertion
 	}
 	var tokenClaims struct {
-		Subject         string   `json:"sub"`
-		Audience        []string `json:"aud"`
-		AuthorizedParty string   `json:"azp"`
+		Subject         string `json:"sub"`
+		AuthorizedParty string `json:"azp"`
 	}
 	if err := idToken.Claims(&tokenClaims); err != nil || tokenClaims.Subject == "" {
 		return empty, ErrInvalidAssertion
 	}
 	audienceMatches := tokenClaims.AuthorizedParty == v.clientID
-	for _, audience := range tokenClaims.Audience {
+	for _, audience := range idToken.Audience {
 		if audience == v.clientID {
 			audienceMatches = true
 			break
