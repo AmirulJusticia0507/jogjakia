@@ -22,8 +22,8 @@ Daftar ini mengurutkan pekerjaan berdasarkan dependensi. Item yang masih berupa 
 ## Status eksekusi dan blocker
 
 - Kerangka monorepo, aplikasi Next.js, login OIDC ASN berbasis PKCE, BFF sesi, manifest PWA, ikon, dan fallback offline statis sudah tersedia di workspace.
-- Proyek Vercel `jogjakia` sudah dibuat dengan Root Directory `frontend/`; deployment Preview pertama berstatus READY. Git integration repository belum terhubung, sehingga Preview otomatis per branch belum aktif.
-- Environment Preview/Production, domain, backend URL, dan callback SSO belum diisi. Karena itu login ASN pada Preview belum dapat menyelesaikan autentikasi.
+- Proyek Vercel `jogjakia` memakai Root Directory `frontend/` dan sudah terhubung ke GitHub. Push commit terbaru ke `main` memicu deployment Production otomatis berstatus READY; Preview otomatis untuk branch kerja juga aktif.
+- Vercel belum memiliki environment variables (`vercel env ls` mengembalikan daftar kosong). Domain Vercel tersedia, tetapi backend URL dan callback SSO belum dikonfigurasi; login ASN belum dapat selesai.
 - Helper lokal mendokumentasikan realm SSO ASN `satriya`, client `diy-gov`, dan pertukaran sesi melalui `/auth/exchange`. Standard Flow/PKCE serta callback URI harus dikonfirmasi dengan pengelola SSO.
 - Backend Go kini menyediakan `/healthz`, `/readyz`, OIDC token exchange ASN, sesi opaque, `/me`, logout, dan endpoint RBAC. Exchange memvalidasi signature, issuer, expiry, serta audience/authorized party dan UserInfo. Login tetap perlu diuji pada client SSO yang telah mengaktifkan Standard Flow/PKCE serta mengizinkan callback lingkungan.
 - Realm Keycloak JogjaKIA untuk non-ASN belum diprovisikan. Endpoint generator OTP helper tidak digunakan oleh aplikasi.
@@ -34,7 +34,7 @@ Daftar ini mengurutkan pekerjaan berdasarkan dependensi. Item yang masih berupa 
 - [x] Tetapkan struktur monorepo untuk backend Go, frontend Next.js, dan konfigurasi deployment.
 - [x] Buat aplikasi Next.js App Router di workspace.
 - [x] Hubungkan `frontend/` ke proyek Vercel dan buat deployment Preview pertama.
-- [ ] Hubungkan Git integration agar perubahan branch membuat deployment Preview otomatis.
+- [x] Hubungkan Git integration agar perubahan branch membuat deployment Preview otomatis.
 - [x] Siapkan contoh environment Development dan dokumentasikan variable server-only tanpa rahasia di repositori.
 - [ ] Isi dan verifikasi environment Preview serta Production di Vercel; URL backend dan kredensial client per lingkungan belum tersedia.
 - [x] Tetapkan model akses API melalui BFF server-side; CORS browser tetap ditutup selama API tidak diakses langsung lintas origin.
@@ -86,6 +86,7 @@ Daftar ini mengurutkan pekerjaan berdasarkan dependensi. Item yang masih berupa 
 - [ ] Dokumentasikan strategi audit, backup, pemantauan, dan pemulihan kegagalan integrasi.
 - [ ] Tetapkan kontrol akses serta kebijakan retensi untuk data klinis dan dokumen identitas.
 - [x] Siapkan build dan deployment Preview Vercel untuk aplikasi frontend.
-- [ ] Siapkan Git integration dan pipeline deployment Production setelah konfigurasi lingkungan lengkap.
+- [x] Aktifkan pipeline deployment Git Vercel; deployment `main` otomatis telah berstatus READY.
+- [ ] Isi konfigurasi Production dan verifikasi login, domain, callback, serta backend sebelum rilis fungsional.
 - [ ] Deploy backend Go, PostgreSQL, penyimpanan dokumen, dan worker integrasi pada layanan terpisah yang memenuhi kebutuhan operasional dan tata kelola data.
 - [ ] Verifikasi domain, HTTPS, environment variables, callback autentikasi, CORS, backup, dan pemantauan sebelum rilis produksi.

@@ -40,7 +40,7 @@ Sistem membedakan kunjungan reguler dari kunjungan yang terikat episode. Siklus 
 
 Rancangan PWA mencakup manifest, ikon aplikasi, pengalaman instalasi, dan strategi cache yang aman untuk data kesehatan. Jalur ASN menggunakan redirect OIDC dengan PKCE; autentikasi dan token exchange berjalan di server, sedangkan sesi disimpan sebagai cookie HttpOnly. Deployment Vercel mencakup konfigurasi environment per lingkungan serta domain dan callback autentikasi. Rincian operasional ada di [arsitektur sistem](ARCHITECTURE.md#6-pwa-dan-deployment-vercel).
 
-**Preview:** [JogjaKIA di Vercel](https://jogjakia-f9ek6g1aq-amirulputra0507-9703s-projects.vercel.app). Login SSO pada Preview menunggu konfigurasi environment dan backend identity-service.
+**Deployment `main`:** [JogjaKIA di Vercel](https://jogjakia-git-main-amirulputra0507-9703s-projects.vercel.app). Login SSO menunggu environment Vercel, backend API, dan callback yang didaftarkan pada SSO.
 
 ## Struktur repositori
 
