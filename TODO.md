@@ -23,11 +23,11 @@ Daftar ini mengurutkan pekerjaan berdasarkan dependensi. Item yang masih berupa 
 
 - Kerangka monorepo, aplikasi Next.js, login OIDC ASN berbasis PKCE, BFF sesi, manifest PWA, ikon, dan fallback offline statis sudah tersedia di workspace.
 - Proyek Vercel `jogjakia` memakai Root Directory `frontend/` dan sudah terhubung ke GitHub. Push commit terbaru ke `main` memicu deployment Production otomatis berstatus READY; Preview otomatis untuk branch kerja juga aktif.
-- Vercel belum memiliki environment variables (`vercel env ls` mengembalikan daftar kosong). Domain Vercel tersedia, tetapi backend URL dan callback SSO belum dikonfigurasi; login ASN belum dapat selesai.
+- Vercel belum memiliki environment variables (`vercel env ls` mengembalikan daftar kosong). Domain Vercel tersedia, tetapi backend URL dan callback SSO belum dikonfigurasi; login ASN belum dapat selesai. Matriks yang perlu diisi tersedia di [deploy/environments.md](deploy/environments.md).
 - Helper lokal mendokumentasikan realm SSO ASN `satriya`, client `diy-gov`, dan pertukaran sesi melalui `/auth/exchange`. Standard Flow/PKCE serta callback URI harus dikonfirmasi dengan pengelola SSO.
 - Backend Go kini menyediakan `/healthz`, `/readyz`, OIDC token exchange ASN, sesi opaque, `/me`, logout, dan endpoint RBAC. Exchange memvalidasi signature, issuer, expiry, serta audience/authorized party dan UserInfo. Login tetap perlu diuji pada client SSO yang telah mengaktifkan Standard Flow/PKCE serta mengizinkan callback lingkungan.
-- Realm Keycloak JogjaKIA untuk non-ASN belum diprovisikan. Endpoint generator OTP helper tidak digunakan oleh aplikasi.
-- Skema awal dan migrator sudah berjalan pada PostgreSQL 17 terisolasi; pemetaan port localhost untuk Compose diblokir sandbox sehingga DB lokal persisten belum dapat diakses dari host.
+- Realm Keycloak JogjaKIA untuk non-ASN belum diprovisikan. Template draf tersedia di [deploy/keycloak/](deploy/keycloak/README.md); endpoint generator OTP helper tidak digunakan oleh aplikasi.
+- Skema awal dan migrator telah diverifikasi pada PostgreSQL 17 lokal: container sehat, `pg_isready` menerima koneksi, migrasi dari database kosong berhasil dan idempoten, serta `/healthz` dan `/readyz` mengembalikan `200`. Port host `5432` dan `55432` diblokir rentang port Windows; verifikasi host memakai `65432`.
 
 ## Fase 1 — Fondasi, IAM, dan verifikasi
 
@@ -36,20 +36,20 @@ Daftar ini mengurutkan pekerjaan berdasarkan dependensi. Item yang masih berupa 
 - [x] Hubungkan `frontend/` ke proyek Vercel dan buat deployment Preview pertama.
 - [x] Hubungkan Git integration agar perubahan branch membuat deployment Preview otomatis.
 - [x] Siapkan contoh environment Development dan dokumentasikan variable server-only tanpa rahasia di repositori.
-- [ ] Isi dan verifikasi environment Preview serta Production di Vercel; URL backend dan kredensial client per lingkungan belum tersedia.
+- [ ] Isi dan verifikasi environment Preview serta Production di Vercel; URL backend dan kredensial client per lingkungan belum tersedia. Rujukan: [deploy/environments.md](deploy/environments.md).
 - [x] Tetapkan model akses API melalui BFF server-side; CORS browser tetap ditutup selama API tidak diakses langsung lintas origin.
-- [ ] Tetapkan domain frontend, URL API backend, dan callback SSO/OAuth per lingkungan.
+- [ ] Tetapkan domain frontend, URL API backend, dan callback SSO/OAuth per lingkungan. Draf matriks: [deploy/environments.md](deploy/environments.md).
 - [x] Tambahkan konfigurasi Docker Compose PostgreSQL 17 dengan volume persisten dan port loopback.
-- [x] Jalankan PostgreSQL 17 dalam jaringan Docker terisolasi, verifikasi `pg_isready`, dan eksekusi runner migrasi; port host tidak dapat di-bind pada sandbox ini.
+- [x] Jalankan PostgreSQL 17, verifikasi `pg_isready`, dan eksekusi runner migrasi dari database kosong; port host `5432`/`55432` diblokir rentang port Windows, verifikasi host memakai `65432`.
 - [x] Tetapkan runner migrasi transaksional serta skema awal pengguna, pengajuan verifikasi, penetapan peran, wilayah DIY, dan fasilitas kesehatan.
 - [x] Catat kontrak awal SSO ASN DIY (realm `satriya`, client `diy-gov`, redirect OIDC/PKCE, exchange `/auth/exchange`) dari helper lokal.
-- [ ] Konfirmasi Standard Flow/PKCE, audience/authorized party, klaim UserInfo, callback URI, dan cookie sesi dengan pengelola SSO.
+- [ ] Konfirmasi Standard Flow/PKCE, audience/authorized party, klaim UserInfo, callback URI, dan cookie sesi dengan pengelola SSO. Draf kontrak dan daftar pertanyaan: [deploy/identity-contract.md](deploy/identity-contract.md).
 - [x] Implementasikan validasi assertion ASN di backend, sesi opaque server-side, profil `/me`, logout, dan middleware sesi.
 - [x] Sambungkan endpoint penetapan peran ke actor ID tepercaya dari sesi server.
-- [ ] Provision realm Keycloak JogjaKIA yang terpisah untuk pengguna non-ASN.
-- [ ] Tetapkan kontrak autentikasi dan verifikasi NIK/DTSEN untuk pengguna non-ASN.
-- [ ] Tetapkan kontrak pemeriksaan NIK/DTSEN serta penyimpanan dokumen KTP.
-- [ ] Bangun alur pengajuan dan dashboard verifikator untuk empat status verifikasi.
+- [ ] Provision realm Keycloak JogjaKIA yang terpisah untuk pengguna non-ASN. Template draf, belum diterapkan: [deploy/keycloak/](deploy/keycloak/README.md).
+- [ ] Tetapkan kontrak autentikasi dan verifikasi NIK/DTSEN untuk pengguna non-ASN. Draf: [deploy/identity-contract.md](deploy/identity-contract.md).
+- [ ] Tetapkan kontrak pemeriksaan NIK/DTSEN serta penyimpanan dokumen KTP. Draf: [deploy/identity-contract.md](deploy/identity-contract.md).
+- [ ] Bangun alur pengajuan dan dashboard verifikator untuk empat status verifikasi. Peran verifikator dan pemetaan status belum ditetapkan.
 - [x] Implementasikan layanan internal penetapan peran dengan eligibility dan cakupan wilayah/fasilitas berjenjang.
 - [x] Hubungkan layanan RBAC ke endpoint dengan aktor dari sesi server tervalidasi.
 - [x] Sediakan perintah operator satu-kali untuk bootstrap admin DIY pertama setelah akun ASN masuk SSO.

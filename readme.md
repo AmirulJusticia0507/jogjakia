@@ -10,6 +10,8 @@ Sistem rekam medis elektronik (EMR) untuk pencatatan berkelanjutan kesehatan ibu
 - [Desain data dan domain](DESIGN.md)
 - [Aturan rekayasa dan invariant domain](AGENTS.md)
 - [Spesifikasi integrasi dan aturan klinis](SKILLS.md)
+- [Konfigurasi lingkungan](deploy/environments.md)
+- [Kontrak identitas dan verifikasi](deploy/identity-contract.md)
 - [Roadmap implementasi](TODO.md)
 
 ## Fitur utama
