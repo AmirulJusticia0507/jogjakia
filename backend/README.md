@@ -21,6 +21,25 @@ Kalkulasi KF/KN sekarang dipakai saat pencatatan Encounter: KF1 minimal 6 dan ma
 
 Riwayat Catin dicatat melalui endpoint skrining dan Td di atas. Migrasi `0006_catin_tetanus.sql` menambahkan riwayat status tetanus, menghubungkan imunisasi ke episode, dan memasukkan tiga kode KFA Td dari katalog SATUSEHAT. Master data vaksin lainnya masih menunggu referensi resmi tervalidasi.
 
+## Healthcare reference API
+
+Base URL adalah server Go (default lokal `http://localhost:8080`). API menerima query Bruno `filter[field]` dan `page[number]` / `page[size]`; hasil koleksi berisi `data` dan metadata pagination. GET referensi bersifat publik. Mutasi memerlukan sesi JogjaKIA dan scope peran administratif yang sesuai.
+
+| Method | Route | Akses mutasi |
+| --- | --- | --- |
+| GET, POST | `/dusun` | `kia.diy` atau `kia.kabkota` wilayah terkait |
+| PUT | `/dusun/{kode}` | `kia.diy` atau `kia.kabkota` wilayah terkait |
+| GET, POST | `/faskes` | `kia.diy` atau `kia.kabkota` wilayah terkait |
+| GET, PUT | `/faskes/{id}` | `kia.diy` atau `kia.kabkota` untuk wilayah lama dan baru |
+| GET, POST | `/posyandu` | `kia.diy`, `kia.kabkota` wilayah terkait, atau `kia.faskes` pengelola |
+| PUT, DELETE | `/posyandu/{id}` | Pengelola faskes saat ini dan tujuan |
+| GET | `/profesi` | Tidak diperlukan |
+| GET, PUT | `/vaksin`, `/vaksin/{kfaCode}` | `kia.diy` |
+| GET, PUT, DELETE | `/wilayah-kerja`, `/wilayah-kerja/{desaKode}` | `kia.diy` atau `kia.kabkota` terkait |
+| GET | `/wilayah` | Tidak diperlukan |
+
+`POST /auth/dev-login` tidak tersedia; autentikasi lokal memakai OIDC exchange yang dikonfigurasi. Neon adalah database, bukan penyedia HTTP API. Jalankan migrasi backend sebelum menggunakan endpoint baru. Endpoint yang memerlukan desa/kecamatan hanya berfungsi setelah data wilayah tersebut dimuat ke tabel `wilayah`.
+
 Contoh request persalinan:
 
 ```json
