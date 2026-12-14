@@ -25,9 +25,9 @@ Daftar ini mengurutkan pekerjaan berdasarkan dependensi. Item yang masih berupa 
 - Proyek Vercel `jogjakia` sudah dibuat dengan Root Directory `frontend/`; deployment Preview pertama berstatus READY. Git integration repository belum terhubung, sehingga Preview otomatis per branch belum aktif.
 - Environment Preview/Production, domain, backend URL, dan callback SSO belum diisi. Karena itu login ASN pada Preview belum dapat menyelesaikan autentikasi.
 - Helper lokal mendokumentasikan realm SSO ASN `satriya`, client `diy-gov`, dan pertukaran sesi melalui `/auth/exchange`. Standard Flow/PKCE serta callback URI harus dikonfirmasi dengan pengelola SSO.
-- Backend Go lokal saat ini baru menyediakan `/healthz`; `BACKEND_URL` harus menunjuk ke backend/identity-service yang benar-benar menyediakan `/auth/exchange` sebelum login dapat berhasil.
+- Backend Go kini menyediakan `/healthz`, `/readyz`, OIDC token exchange ASN, sesi opaque, `/me`, logout, dan endpoint RBAC. Exchange memvalidasi signature, issuer, expiry, serta audience/authorized party dan UserInfo. Login tetap perlu diuji pada client SSO yang telah mengaktifkan Standard Flow/PKCE serta mengizinkan callback lingkungan.
 - Realm Keycloak JogjaKIA untuk non-ASN belum diprovisikan. Endpoint generator OTP helper tidak digunakan oleh aplikasi.
-- Compose PostgreSQL tersedia, tetapi port lokal 5432 tidak dapat di-bind dan 5433/5434 sudah terpakai; container belum berjalan. Migrasi dan data wilayah belum dijalankan/divalidasi.
+- Skema awal dan migrator sudah berjalan pada PostgreSQL 17 terisolasi; pemetaan port localhost untuk Compose diblokir sandbox sehingga DB lokal persisten belum dapat diakses dari host.
 
 ## Fase 1 — Fondasi, IAM, dan verifikasi
 
@@ -36,20 +36,21 @@ Daftar ini mengurutkan pekerjaan berdasarkan dependensi. Item yang masih berupa 
 - [x] Hubungkan `frontend/` ke proyek Vercel dan buat deployment Preview pertama.
 - [ ] Hubungkan Git integration agar perubahan branch membuat deployment Preview otomatis.
 - [x] Siapkan contoh environment Development dan dokumentasikan variable server-only tanpa rahasia di repositori.
-- [ ] Isi dan verifikasi environment Preview serta Production di Vercel setelah proyek terhubung.
+- [ ] Isi dan verifikasi environment Preview serta Production di Vercel; URL backend dan kredensial client per lingkungan belum tersedia.
 - [ ] Tetapkan domain frontend, URL API backend, CORS, dan callback SSO/OAuth per lingkungan.
 - [x] Tambahkan konfigurasi Docker Compose PostgreSQL 17 dengan volume persisten dan port loopback.
-- [ ] Jalankan PostgreSQL, verifikasi healthcheck, dan tetapkan alur migrasi database.
 - [x] Jalankan PostgreSQL 17 dalam jaringan Docker terisolasi, verifikasi `pg_isready`, dan eksekusi runner migrasi; port host tidak dapat di-bind pada sandbox ini.
 - [x] Tetapkan runner migrasi transaksional serta skema awal pengguna, pengajuan verifikasi, penetapan peran, wilayah DIY, dan fasilitas kesehatan.
 - [x] Catat kontrak awal SSO ASN DIY (realm `satriya`, client `diy-gov`, redirect OIDC/PKCE, exchange `/auth/exchange`) dari helper lokal.
-- [ ] Konfirmasi Standard Flow/PKCE, callback URI, dan nama/atribut cookie dengan pengelola SSO serta backend identity-service.
+- [ ] Konfirmasi Standard Flow/PKCE, audience/authorized party, klaim UserInfo, callback URI, dan cookie sesi dengan pengelola SSO.
+- [x] Implementasikan validasi assertion ASN di backend, sesi opaque server-side, profil `/me`, logout, dan middleware sesi.
+- [x] Sambungkan endpoint penetapan peran ke actor ID tepercaya dari sesi server.
 - [ ] Provision realm Keycloak JogjaKIA yang terpisah untuk pengguna non-ASN.
 - [ ] Tetapkan kontrak autentikasi dan verifikasi NIK/DTSEN untuk pengguna non-ASN.
 - [ ] Tetapkan kontrak pemeriksaan NIK/DTSEN serta penyimpanan dokumen KTP.
 - [ ] Bangun alur pengajuan dan dashboard verifikator untuk empat status verifikasi.
 - [x] Implementasikan layanan internal penetapan peran dengan eligibility dan cakupan wilayah/fasilitas berjenjang.
-- [ ] Hubungkan layanan RBAC ke endpoint setelah middleware sesi server tervalidasi tersedia.
+- [x] Hubungkan layanan RBAC ke endpoint dengan aktor dari sesi server tervalidasi.
 
 ## Fase 2 — Registri subjek dan episode layanan
 

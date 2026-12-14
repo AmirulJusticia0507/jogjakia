@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -43,7 +44,7 @@ func AssignRole(ctx context.Context, pool *pgxpool.Pool, actorID, targetID, role
 			return ErrInvalidScope
 		}
 		var level, parentID string
-		if err := tx.QueryRow(ctx, `SELECT child.level, parent.code FROM regions child JOIN regions parent ON parent.id = child.parent_id WHERE child.id = $1::uuid`, regionID).Scan(&level, &parentID); err != nil || level != "KABKOTA" || parentID != "34" {
+		if err := tx.QueryRow(ctx, `SELECT child.level, parent.code FROM regions child JOIN regions parent ON parent.id = child.parent_id WHERE child.id = $1::uuid FOR SHARE OF child`, regionID).Scan(&level, &parentID); err != nil || level != "KABKOTA" || parentID != "34" {
 			return ErrInvalidScope
 		}
 	case "kia.faskes":
@@ -51,7 +52,7 @@ func AssignRole(ctx context.Context, pool *pgxpool.Pool, actorID, targetID, role
 		if facilityID == "" || regionID != "" {
 			return ErrInvalidScope
 		}
-		if err := tx.QueryRow(ctx, `SELECT region_id::text FROM facilities WHERE id = $1::uuid AND is_active`, facilityID).Scan(&actorRegion); err != nil {
+		if err := tx.QueryRow(ctx, `SELECT region_id::text FROM facilities WHERE id = $1::uuid AND is_active FOR SHARE`, facilityID).Scan(&actorRegion); err != nil {
 			return ErrInvalidScope
 		}
 	case "kia.nakes":
@@ -59,26 +60,35 @@ func AssignRole(ctx context.Context, pool *pgxpool.Pool, actorID, targetID, role
 		if facilityID == "" || regionID != "" {
 			return ErrInvalidScope
 		}
+		var facilityActive bool
+		if err := tx.QueryRow(ctx, `SELECT is_active FROM facilities WHERE id = $1::uuid FOR SHARE`, facilityID).Scan(&facilityActive); err != nil || !facilityActive {
+			return ErrInvalidScope
+		}
 		actorFacility = facilityID
 	default:
 		return ErrInvalidScope
 	}
 
-	query := `SELECT EXISTS (SELECT 1 FROM user_role_assignments WHERE user_id = $1::uuid AND role_code = $2 AND is_active`
+	query := `SELECT 1 FROM user_role_assignments WHERE user_id = $1::uuid AND role_code = $2 AND is_active`
 	args := []any{actorID, actorRole}
 	switch actorRole {
 	case "kia.diy":
-		query += ` AND scope_region_id IS NULL AND scope_facility_id IS NULL)`
+		query += ` AND scope_region_id IS NULL AND scope_facility_id IS NULL`
 	case "kia.kabkota":
-		query += ` AND scope_region_id = $3::uuid AND scope_facility_id IS NULL)`
+		query += ` AND scope_region_id = $3::uuid AND scope_facility_id IS NULL`
 		args = append(args, actorRegion)
 	case "kia.faskes":
-		query += ` AND scope_facility_id = $3::uuid)`
+		query += ` AND scope_facility_id = $3::uuid`
 		args = append(args, actorFacility)
 	}
 	var authorized bool
-	if err := tx.QueryRow(ctx, query, args...).Scan(&authorized); err != nil {
+	err = tx.QueryRow(ctx, query+` LIMIT 1 FOR SHARE`, args...).Scan(new(int))
+	if errors.Is(err, pgx.ErrNoRows) {
+		authorized = false
+	} else if err != nil {
 		return fmt.Errorf("check assigning authority: %w", err)
+	} else {
+		authorized = true
 	}
 	if !authorized {
 		return ErrForbidden

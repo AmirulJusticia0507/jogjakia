@@ -1,0 +1,200 @@
+package api
+
+import (
+	"encoding/json"
+	"errors"
+	"io"
+	"net/http"
+	"os"
+	"strings"
+	"time"
+
+	"github.com/AmirulJusticia0507/jogjakia/backend/internal/auth"
+	"github.com/AmirulJusticia0507/jogjakia/backend/internal/iam"
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+type Handlers struct {
+	Pool     *pgxpool.Pool
+	Verifier *auth.OIDCVerifier
+	Now      func() time.Time
+}
+
+func (h *Handlers) Register(mux *http.ServeMux) {
+	mux.HandleFunc("POST /auth/exchange", h.exchange)
+	mux.Handle("GET /me", auth.SessionMiddleware(h.Pool, http.HandlerFunc(h.me)))
+	mux.Handle("POST /roles", auth.SessionMiddleware(h.Pool, http.HandlerFunc(h.assignRole)))
+	mux.Handle("POST /auth/logout", auth.SessionMiddleware(h.Pool, http.HandlerFunc(h.logout)))
+}
+
+func (h *Handlers) exchange(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
+	if h.Pool == nil || h.Verifier == nil {
+		writeError(w, http.StatusServiceUnavailable, "authentication_unavailable")
+		return
+	}
+	if r.Method != http.MethodPost {
+		w.Header().Set("Allow", http.MethodPost)
+		writeError(w, http.StatusMethodNotAllowed, "method_not_allowed")
+		return
+	}
+	assertion := r.Header.Get("X-User-Assertion")
+	identity, err := h.Verifier.User(r.Context(), assertion)
+	if err != nil {
+		writeError(w, http.StatusUnauthorized, "invalid_assertion")
+		return
+	}
+	fullName := strings.TrimSpace(identity.Name)
+	if identity.Subject == "" || fullName == "" {
+		writeError(w, http.StatusUnauthorized, "required_identity_claim_missing")
+		return
+	}
+	var userID string
+	err = h.Pool.QueryRow(r.Context(), `
+		INSERT INTO users (user_type, sso_subject, sso_nip, full_name, email)
+		VALUES ('ASN_DIY', $1, NULLIF($2, ''), $3, NULLIF($4, ''))
+		ON CONFLICT (sso_subject) DO UPDATE SET
+			full_name = EXCLUDED.full_name,
+			email = COALESCE(EXCLUDED.email, users.email),
+			sso_nip = COALESCE(EXCLUDED.sso_nip, users.sso_nip),
+			updated_at = now()
+		RETURNING id::text`, identity.Subject, identity.NIP, fullName, strings.TrimSpace(identity.Email)).Scan(&userID)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "identity_persistence_failed")
+		return
+	}
+	now := time.Now
+	if h.Now != nil {
+		now = h.Now
+	}
+	token, expiresAt, err := auth.CreateSession(r.Context(), h.Pool, userID, now())
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "session_creation_failed")
+		return
+	}
+	secure := os.Getenv("COOKIE_SECURE") != "false"
+	http.SetCookie(w, &http.Cookie{
+		Name: auth.SessionCookieName, Value: token, Path: "/", Expires: expiresAt,
+		MaxAge: int(expiresAt.Sub(now()).Seconds()), HttpOnly: true, Secure: secure, SameSite: http.SameSiteLaxMode,
+	})
+	w.Header().Set("Cache-Control", "no-store")
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (h *Handlers) me(w http.ResponseWriter, r *http.Request) {
+	userID, ok := auth.UserID(r.Context())
+	if !ok {
+		writeError(w, http.StatusUnauthorized, "unauthorized")
+		return
+	}
+	var profile struct {
+		ID                 string `json:"id"`
+		UserType           string `json:"user_type"`
+		FullName           string `json:"full_name"`
+		Email              string `json:"email"`
+		VerificationStatus string `json:"verification_status"`
+	}
+	err := h.Pool.QueryRow(r.Context(), `SELECT id::text, user_type, full_name, COALESCE(email, ''), verification_status FROM users WHERE id = $1::uuid`, userID).Scan(&profile.ID, &profile.UserType, &profile.FullName, &profile.Email, &profile.VerificationStatus)
+	if err != nil {
+		writeError(w, http.StatusUnauthorized, "unauthorized")
+		return
+	}
+	var roles []struct {
+		RoleCode   string `json:"role_code"`
+		RegionID   string `json:"region_id,omitempty"`
+		FacilityID string `json:"facility_id,omitempty"`
+	}
+	rows, err := h.Pool.Query(r.Context(), `SELECT role_code, COALESCE(scope_region_id::text, ''), COALESCE(scope_facility_id::text, '') FROM user_role_assignments WHERE user_id = $1::uuid AND is_active ORDER BY role_code`, userID)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "profile_lookup_failed")
+		return
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var role struct {
+			RoleCode   string `json:"role_code"`
+			RegionID   string `json:"region_id,omitempty"`
+			FacilityID string `json:"facility_id,omitempty"`
+		}
+		if err := rows.Scan(&role.RoleCode, &role.RegionID, &role.FacilityID); err != nil {
+			writeError(w, http.StatusInternalServerError, "profile_lookup_failed")
+			return
+		}
+		roles = append(roles, role)
+	}
+	if err := rows.Err(); err != nil {
+		writeError(w, http.StatusInternalServerError, "profile_lookup_failed")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"user": profile, "roles": roles})
+}
+
+func (h *Handlers) assignRole(w http.ResponseWriter, r *http.Request) {
+	actorID, ok := auth.UserID(r.Context())
+	if !ok {
+		writeError(w, http.StatusUnauthorized, "unauthorized")
+		return
+	}
+	var input struct {
+		TargetUserID string `json:"target_user_id"`
+		RoleCode     string `json:"role_code"`
+		RegionID     string `json:"region_id"`
+		FacilityID   string `json:"facility_id"`
+	}
+	if err := decodeJSON(w, r, &input); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid_request")
+		return
+	}
+	err := iam.AssignRole(r.Context(), h.Pool, actorID, input.TargetUserID, input.RoleCode, input.RegionID, input.FacilityID)
+	switch {
+	case errors.Is(err, iam.ErrForbidden):
+		writeError(w, http.StatusForbidden, "forbidden")
+	case errors.Is(err, iam.ErrIneligible):
+		writeError(w, http.StatusUnprocessableEntity, "target_not_eligible")
+	case errors.Is(err, iam.ErrInvalidScope):
+		writeError(w, http.StatusBadRequest, "invalid_scope")
+	case err != nil:
+		writeError(w, http.StatusInternalServerError, "role_assignment_failed")
+	default:
+		w.WriteHeader(http.StatusNoContent)
+	}
+}
+
+func (h *Handlers) logout(w http.ResponseWriter, r *http.Request) {
+	cookie, err := r.Cookie(auth.SessionCookieName)
+	if err == nil {
+		if err := auth.RevokeSession(r.Context(), h.Pool, cookie.Value); err != nil {
+			writeError(w, http.StatusInternalServerError, "logout_failed")
+			return
+		}
+	}
+	secure := os.Getenv("COOKIE_SECURE") != "false"
+	http.SetCookie(w, &http.Cookie{Name: auth.SessionCookieName, Value: "", Path: "/", MaxAge: -1, HttpOnly: true, Secure: secure, SameSite: http.SameSiteLaxMode})
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func decodeJSON(w http.ResponseWriter, r *http.Request, dst any) error {
+	if r.Body == nil {
+		return errors.New("request body is required")
+	}
+	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 16*1024))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(dst); err != nil {
+		return err
+	}
+	if err := decoder.Decode(&struct{}{}); !errors.Is(err, io.EOF) {
+		return errors.New("request must contain a single JSON object")
+	}
+	return nil
+}
+
+func writeError(w http.ResponseWriter, status int, code string) {
+	writeJSON(w, status, map[string]string{"error": code})
+}
+
+func writeJSON(w http.ResponseWriter, status int, body any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", "no-store")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(body)
+}

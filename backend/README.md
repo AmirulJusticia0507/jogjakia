@@ -1,6 +1,6 @@
 # Backend Go
 
-Backend menggunakan Go 1.23 dan PostgreSQL 17. `GET /healthz` memeriksa proses API; `GET /readyz` memeriksa koneksi PostgreSQL melalui `DATABASE_URL`.
+Backend menggunakan Go 1.23 dan PostgreSQL 17. `GET /healthz` memeriksa proses API; `GET /readyz` memeriksa koneksi PostgreSQL dan OIDC discovery.
 
 ## Migrasi lokal
 
@@ -11,10 +11,10 @@ $env:DATABASE_URL = "postgres://jogjakia:<password>@localhost:55432/jogjakia?ssl
 go run ./cmd/migrate
 ```
 
-Runner menerapkan berkas SQL berurutan secara atomik dan mencatatnya di `schema_migrations`. Migrasi awal membuat registri wilayah DIY, fasilitas, pengguna, pengajuan verifikasi, dan penetapan peran. Data fasilitas belum di-seed karena memerlukan sumber resmi yang tervalidasi.
+Runner menerapkan berkas SQL berurutan secara atomik dan mencatatnya di `schema_migrations`. Migrasi awal membuat registri wilayah DIY, fasilitas, pengguna, sesi, pengajuan verifikasi, dan penetapan peran. Data fasilitas belum di-seed karena memerlukan sumber resmi yang tervalidasi.
 
 Untuk menjalankan API, gunakan `go run ./cmd/api`. Tanpa `DATABASE_URL`, liveness tetap tersedia sedangkan readiness mengembalikan `503`.
 
-Autentikasi ASN tetap menggunakan SSO Pemprov DIY. Pengguna non-ASN harus menggunakan realm Keycloak JogjaKIA yang terpisah; integrasi identity/exchange menunggu provisioning realm dan backend validasi token.
+`POST /auth/exchange` memvalidasi signature, issuer, expiry, dan audience (`aud` memuat client ID atau `azp` sama dengan client ID) token ASN melalui OIDC discovery/JWKS, lalu mengambil `sub`, `name`, dan email lewat UserInfo. Klaim NIP bersifat opsional sampai mapper klaim dikonfirmasi pengelola SSO. Layanan mengeluarkan sesi opaque `HttpOnly`; hanya hash sesi yang disimpan. `/me`, `/auth/logout`, dan `/roles` memakai sesi tersebut. Pengguna non-ASN tetap memakai realm Keycloak JogjaKIA yang terpisah dan belum diprovisikan.
 
-Penetapan peran tersedia sebagai layanan internal di `internal/iam`. Pemanggil wajib memasok ID aktor dari sesi server yang tervalidasi; fungsi menolak pemanggilan tanpa cakupan berjenjang dan memeriksa eligibility ASN/hasil verifikasi di database dalam transaksi. Endpoint HTTP belum diekspos sebelum middleware sesi tepercaya tersedia.
+Penetapan peran tersedia melalui `POST /roles` dan layanan `internal/iam`. Aktor diambil dari sesi server, bukan body request. Layanan menolak cakupan yang tidak sesuai hierarki, memeriksa eligibility target, dan menyimpan assignment dalam transaksi.

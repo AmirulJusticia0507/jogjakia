@@ -95,9 +95,19 @@ CREATE TABLE user_role_assignments (
     )
 );
 
+CREATE TABLE user_sessions (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID NOT NULL REFERENCES users(id),
+    session_hash BYTEA NOT NULL UNIQUE,
+    expires_at TIMESTAMPTZ NOT NULL,
+    revoked_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
 CREATE UNIQUE INDEX user_role_assignments_active_unique
     ON user_role_assignments (user_id, role_code, COALESCE(scope_region_id, '00000000-0000-0000-0000-000000000000'::uuid), COALESCE(scope_facility_id, '00000000-0000-0000-0000-000000000000'::uuid))
     WHERE is_active;
 
 CREATE INDEX verification_submissions_pending_idx ON verification_submissions (created_at) WHERE status = 'pending';
 CREATE INDEX facilities_region_idx ON facilities (region_id) WHERE is_active;
+CREATE INDEX user_sessions_user_idx ON user_sessions (user_id, expires_at) WHERE revoked_at IS NULL;

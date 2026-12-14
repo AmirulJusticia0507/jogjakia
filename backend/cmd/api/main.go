@@ -9,6 +9,8 @@ import (
 	"os/signal"
 	"time"
 
+	"github.com/AmirulJusticia0507/jogjakia/backend/internal/api"
+	"github.com/AmirulJusticia0507/jogjakia/backend/internal/auth"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -19,6 +21,7 @@ func main() {
 	}
 
 	var pool *pgxpool.Pool
+	var verifier *auth.OIDCVerifier
 	if databaseURL := os.Getenv("DATABASE_URL"); databaseURL != "" {
 		var err error
 		pool, err = pgxpool.New(context.Background(), databaseURL)
@@ -26,6 +29,20 @@ func main() {
 			log.Fatalf("configure database: %v", err)
 		}
 		defer pool.Close()
+		issuer := os.Getenv("SSO_REALM_URL")
+		if issuer == "" {
+			issuer = "https://sso.jogjaprov.go.id/realms/satriya"
+		}
+		clientID := os.Getenv("SSO_CLIENT_ID")
+		if clientID == "" {
+			clientID = "diy-gov"
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+		verifier, err = auth.NewOIDCVerifier(ctx, issuer, clientID)
+		cancel()
+		if err != nil {
+			log.Printf("SSO verifier unavailable; authentication endpoints disabled: %v", err)
+		}
 	}
 
 	mux := http.NewServeMux()
@@ -37,6 +54,10 @@ func main() {
 			writeJSON(w, http.StatusServiceUnavailable, `{"status":"not_ready","reason":"database_not_configured"}`)
 			return
 		}
+		if verifier == nil {
+			writeJSON(w, http.StatusServiceUnavailable, `{"status":"not_ready","reason":"identity_provider_unavailable"}`)
+			return
+		}
 		ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
 		defer cancel()
 		if err := pool.Ping(ctx); err != nil {
@@ -45,8 +66,14 @@ func main() {
 		}
 		writeJSON(w, http.StatusOK, `{"status":"ready"}`)
 	})
+	(&api.Handlers{Pool: pool, Verifier: verifier}).Register(mux)
 
-	server := &http.Server{Addr: ":" + port, Handler: mux, ReadHeaderTimeout: 5 * time.Second}
+	server := &http.Server{
+		Addr:              ":" + port,
+		Handler:           mux,
+		ReadHeaderTimeout: 5 * time.Second,
+		IdleTimeout:       60 * time.Second,
+	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
 	go func() {
