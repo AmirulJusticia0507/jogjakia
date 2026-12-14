@@ -207,9 +207,11 @@ Pemeriksaan Vercel pada 14 Desember 2026 menemukan `SSO_REALM_URL`, `SSO_CLIENT_
 6. Ringkasan `PASS`/`FAIL` dengan exit code non-nol bila ada yang gagal.
 
 ```powershell
-node deploy/verify-environment.mjs https://frontend-murex-three-60.vercel.app
-node deploy/verify-environment.mjs http://localhost:3000 --allow-http
+npm run verify:env -- https://frontend-murex-three-60.vercel.app
+npm run verify:env -- http://localhost:3000 --allow-http
 ```
+
+Skrip dapat juga dijalankan langsung dengan `node deploy/verify-environment.mjs <origin>`.
 
 Hasil 14 Desember 2026 terhadap `https://frontend-murex-three-60.vercel.app` adalah **3/6 lulus**: `/`, `/login`, dan penolakan callback lulus; kedua route login gagal dengan `/login?error=config` dan `/api/backend/me` mengembalikan `503`. Ini konsisten dengan bagian 2.2 dan menjadi bukti bahwa environment belum lengkap. Terhadap tumpukan lokal, `provider=non-asn` lulus (mengarah ke issuer Keycloak lokal) sehingga jalur sukses skrip juga terbukti. Terhadap alias Git `main`, skrip melaporkan **0/6** karena setiap request dijawab `302` ke `vercel.com/sso-api` (Deployment Protection); ini membuktikan alias tersebut tidak dapat dipakai sebagai origin callback OAuth. Jalankan skrip ini setelah mengisi environment dan mendeploy ulang; login baru boleh dianggap terverifikasi bila keenam pemeriksaan lulus.
 

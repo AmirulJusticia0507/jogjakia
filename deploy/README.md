@@ -5,7 +5,7 @@ Frontend Next.js dideploy ke Vercel dengan Root Directory `frontend/`. Backend G
 - [Konfigurasi lingkungan](environments.md) — matriks variabel, domain, callback, CORS, dan cookie per lingkungan.
 - [Kontrak identitas dan verifikasi](identity-contract.md) — SSO ASN, draf kontrak non-ASN, NIK/DTSEN, dan dokumen KTP.
 - [Template realm Keycloak non-ASN](keycloak/README.md) — template draf yang belum diprovisikan.
-- `verify-environment.mjs` — pemeriksaan otomatis kesiapan environment (login, callback, BFF).
+- `verify-environment.mjs` — pemeriksaan otomatis kesiapan environment (login, callback, BFF), dijalankan dengan `npm run verify:env -- <origin>`.
 
 Status 14 Desember 2026: frontend sudah terhubung ke Vercel, tetapi environment belum lengkap (realm, client ID, dan callback sudah disimpan; `BACKEND_URL` dan issuer non-ASN belum ada), belum ada domain kustom, dan backend Go belum dideploy ke lingkungan target. Blocker beserta input yang diperlukan dicatat di [environments.md](environments.md) bagian 8.
 
