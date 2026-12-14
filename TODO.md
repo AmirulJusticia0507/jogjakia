@@ -32,6 +32,8 @@ Daftar ini mengurutkan pekerjaan berdasarkan dependensi. Item yang masih berupa 
 
 ## Fase 1 — Fondasi, IAM, dan verifikasi
 
+> Fase 1 belum dapat dinyatakan selesai: beberapa butir memerlukan URL/kredensial dan konfigurasi penyedia eksternal, penetapan kebijakan, serta provisioning yang belum tersedia. Butir yang belum dicentang adalah blocker nyata, bukan pekerjaan yang sudah terverifikasi.
+
 - [x] Tetapkan struktur monorepo untuk backend Go, frontend Next.js, dan konfigurasi deployment.
 - [x] Buat aplikasi Next.js App Router di workspace.
 - [x] Hubungkan `frontend/` ke proyek Vercel dan buat deployment Preview pertama.
@@ -60,13 +62,23 @@ Daftar ini mengurutkan pekerjaan berdasarkan dependensi. Item yang masih berupa 
 
 ## Fase 2 — Registri subjek dan episode layanan
 
-- [ ] Tetapkan kontrak People-Service dan proses rekonsiliasi identitas.
-- [ ] Implementasikan subjek sementara bayi, termasuk bayi kembar dan pemadanan NIK setelah diterbitkan.
+- [ ] Integrasikan lookup DTSEN People-Service dan tetapkan proses rekonsiliasi identitas. **API lokal telah ditelaah:** lookup NIK, HMAC, scope kolom, serta grant endpoint didokumentasikan di [deploy/people-service-contract.md](deploy/people-service-contract.md). **Terblokir:** approval/grant client JogjaKIA, kredensial dan URL lingkungan, dasar akses, audit per individu, serta kontrak merge identitas belum ditetapkan.
+- [ ] Implementasikan subjek sementara bayi dan rekonsiliasi identitas.
+  - [x] Buat subjek bayi lokal saat pencatatan hasil persalinan, termasuk bayi kembar dengan urutan lahir, dalam transaksi yang sama dengan episode Neonatal.
+  - [ ] Padankan NIK/People-Service setelah verifikasi. API People-Service yang tersedia hanya lookup DTSEN per NIK dan tidak menyediakan kontrak rekonsiliasi klinis.
 - [ ] Implementasikan episode Catin, skrining pranikah, dan pencatatan imunisasi Td.
+  - [x] Buat episode awal Catin melalui backend.
+  - [ ] Implementasikan kamus skrining dan pencatatan imunisasi Td setelah jadwal/dosis serta referensi KFA disahkan.
 - [ ] Implementasikan episode ANC, validasi HPHT, kalkulasi HPL, serta penentuan kunjungan K1–K8 di backend.
-- [ ] Tetapkan aturan kompatibilitas laporan K4/K6 historis.
-- [ ] Implementasikan peristiwa persalinan secara atomik: penutupan ANC, pembukaan PNC, serta pembuatan subjek dan episode Neonatal bila bayi lahir hidup.
-- [ ] Implementasikan penutupan episode PNC dan Neonatal berdasarkan aturan tanggal yang disetujui.
+  - [x] Buat episode ANC dengan HPHT sebagai `period_start` dan hitung estimasi HPL = HPHT + 280 hari.
+  - [ ] Validasi koreksi HPHT dan hitung K1–K8 setelah aturan batas minggu, kunjungan terlambat, dan kunjungan berulang ditetapkan pemilik klinis.
+- [ ] Tetapkan aturan kompatibilitas laporan K4/K6 historis. **Terblokir:** definisi laporan lama dan sumber data historis belum tersedia.
+- [x] Implementasikan transisi hasil kehamilan secara atomik: catat persalinan/abortus/kematian maternal dan tutup ANC; persalinan membuat PNC bila ibu hidup; bayi lahir hidup mendapat subjek dan episode Neonatal; lahir mati dicatat tanpa episode Neonatal. Kematian berikutnya menutup episode PNC/Neonatal aktif.
+- [ ] Tetapkan alur transisi saat pasien berpindah fasilitas dan validasi hasil bersama pemilik klinis.
+- [x] Implementasikan penutupan otomatis episode PNC setelah hari ke-42 dan Neonatal setelah hari ke-28 memakai tanggal kalender `Asia/Jakarta`; scheduler berjalan saat API aktif dan memproses episode aktif/on-hold.
+- [ ] Sahkan interpretasi batas waktu/jam KF/KN dan penanganan kunjungan di luar interval sebelum kalkulasi kode dipakai pada Encounter.
+
+Temuan API People-Service dan keputusan integrasi yang masih dibutuhkan dicatat di [deploy/people-service-contract.md](deploy/people-service-contract.md). Dokumentasi lokal belum membuktikan client JogjaKIA telah diizinkan pada deployment.
 
 ## Fase 3 — Rekam klinis, imunisasi, dan integrasi
 
