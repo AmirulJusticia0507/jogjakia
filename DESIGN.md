@@ -1,33 +1,59 @@
+# Desain Data dan Domain JogjaKIA
 
----
+Dokumen ini berisi rancangan awal entitas PostgreSQL dan alur antarmuka. Tipe kolom, constraint, indeks, dan kebijakan retensi perlu ditetapkan dalam migrasi sebelum implementasi.
 
-### 5. `DESIGN.md`
+## 1. Entitas utama
 
-```markdown
-# Database Schema & Domain Design — JogjaKIA
+### 1.1 Pengguna dan penetapan peran
 
-## 1. Skema Tabel Utama (PostgreSQL)
+- **`users`**: `id (UUID)`, `email`, `user_type`, `sso_nip`, `google_sub`, `nik`, `full_name`, `phone_number`, `dtsen_found`, `dtsen_payload (JSONB)`, `ktp_file_url`, `verification_status`, `verified_by`, `verified_at`, `created_at`.
+- **`user_role_assignments`**: `id (UUID)`, `user_id`, `role_code`, `scope_type`, `scope_id`, `assigned_by`, `is_active`, `created_at`.
+- Nilai `role_code` yang dirancang: `kia.diy`, `kia.kabkota`, `kia.faskes`, dan `kia.nakes`.
+- Penugasan harus memvalidasi tingkatan pemberi peran dan cakupan wilayah induk. Lihat [aturan RBAC](AGENTS.md#domain-invariants-wajib-dipatuhi-kode).
 
-### A. IAM, Verifikasi & Hierarki Role
-- `users`: `id (UUID)`, `email`, `user_type (ASN_DIY | CITIZEN)`, `sso_nip`, `google_sub`, `nik`, `full_name`, `phone_number`, `dtsen_found (BOOLEAN)`, `dtsen_payload (JSONB)`, `ktp_file_url`, `verification_status`, `verified_by`, `verified_at`, `created_at`.
-- `user_role_assignments`: `id (UUID)`, `user_id`, `role_code (kia.diy | kia.kabkota | kia.faskes | kia.nakes)`, `scope_type (PROVINCE | KABKOTA | FASKES)`, `scope_id (VARCHAR)`, `assigned_by`, `is_active`, `created_at`.
-  - *Constraint*: `assigned_by` wajib memiliki role satu tingkat di atas `role_code` pada wilayah induk yang sesuai.
+### 1.2 Subjek dan episode layanan
 
-### B. Subject & Episode of Care
-- `subjects`: `id (UUID)`, `people_service_ref_id`, `nik (NULLABLE untuk bayi baru lahir)`, `is_temporary_infant (BOOLEAN)`, `mother_subject_id (NULLABLE)`, `birth_order (INT)`, `full_name`, `birth_date`, `sex`[cite: 1, 4].
-- `episodes_of_care`: `id (UUID)`, `subject_id`, `parent_episode_id (NULLABLE, misal PNC/Neonatal merujuk ke ANC)`, `episode_type (CATIN | ANC | PNC | NEONATAL)`, `status (ACTIVE | FINISHED | CANCELLED)`, `closure_reason (DELIVERY | ABORTUS | MATERNAL_DEATH | INFANT_DEATH | MOVED | AUTO_EXPIRED)`, `start_date`, `expected_end_date`, `actual_end_date`, `clinical_baseline (JSONB: HPHT, HPL, GPA, BB_awal, TB, IMT, status_Td)`[cite: 1, 2, 3].
+- **`subjects`**: `id (UUID)`, `people_service_ref_id`, `nik` (nullable untuk bayi sementara), `is_temporary_infant`, `mother_subject_id`, `birth_order`, `full_name`, `birth_date`, `sex`.
+- **`episodes_of_care`**: `id (UUID)`, `subject_id`, `parent_episode_id`, `episode_type`, `status`, `closure_reason`, `start_date`, `expected_end_date`, `actual_end_date`, `clinical_baseline (JSONB)`.
+- `episode_type` yang dirancang: `CATIN`, `ANC`, `PNC`, `NEONATAL`.
+- `clinical_baseline` dapat menyimpan data awal yang relevan, misalnya HPHT, HPL, GPA, berat dan tinggi badan, IMT, serta status Td. Definisi dan validasi setiap field perlu disepakati oleh pemilik klinis.
 
-### C. Kunjungan (Encounter) & Kejadian Klinis
-- `encounters`: `id (UUID)`, `subject_id`, `episode_id (NULLABLE)`, `faskes_id`, `nakes_user_id`, `visit_date`, `encounter_category (REGULAR | EPISODE_BOUND)`, `auto_visit_code (K1..K8 | KF1..KF4 | KN1..KN3 | DELIVERY | NULL)`, `vital_signs (JSONB)`, `clinical_notes`[cite: 1, 2, 3, 4].
-- `immunizations`: `id (UUID)`, `subject_id`, `encounter_id`, `vaccine_kfa_code`, `dose_number`, `batch_number`, `administered_date`, `faskes_id`[cite: 4, 5].
-- `kipi_events`: `id (UUID)`, `immunization_id` *(wajib terikat 1 imunisasi)*, `encounter_id`, `symptoms (JSONB)`, `severity`, `onset_date`[cite: 4].
-- `satusehat_outbox`: `id (UUID)`, `resource_type (EpisodeOfCare | Encounter | Observation | Immunization | RelatedPerson)`, `local_entity_id`, `fhir_payload (JSONB)`, `sync_status`, `retry_count`[cite: 5].
+### 1.3 Kunjungan dan kejadian klinis
 
-## 2. Desain UX / UI Frontend (Next.js)
-1. **Onboarding & Gatekeeper Screen**:
-   - Jika `verification_status == UNVERIFIED`: Tampilkan stepper 2 langkah (Step 1: Cek NIK DTSEN $\rightarrow$ Step 2: Konfirmasi Data/Isi Form Manual + Upload KTP & HP).
-   - Jika `PENDING_VERIFICATION`: Tampilkan status antrean verifikasi.
-2. **Workspace Nakes (Clinical Timeline View)**:
-   - Kartu pasien menampilkan **Pita Siklus Hidup (Lifecycle Ribbon)**: `Catin` $\rightarrow$ `ANC (K1–K8)` $\rightarrow$ `Persalinan` $\rightarrow$ `PNC (KF1–KF4)` & `Neonatal (KN1–KN3)`.
-   - Indikator progres kunjungan wajib (misal: K1 Trimester 1 [USG Dokter], K5 Trimester 3 [USG Dokter], SHK 48–72 jam, HbO < 24 jam) ditampilkan sebagai *smart checklist* non-blocking agar tidak menghambat pencatatan kondisi darurat di lapangan[cite: 2, 4].
-```
+- **`encounters`**: `id (UUID)`, `subject_id`, `episode_id` (nullable), `faskes_id`, `nakes_user_id`, `visit_date`, `encounter_category`, `auto_visit_code`, `vital_signs (JSONB)`, `clinical_notes`.
+- `encounter_category` yang dirancang: `REGULAR` atau `EPISODE_BOUND`.
+- `auto_visit_code` dihasilkan backend, misalnya K1–K8, KF1–KF4, KN1–KN3, atau kode peristiwa persalinan.
+- **`immunizations`**: `id (UUID)`, `subject_id`, `encounter_id`, `vaccine_kfa_code`, `dose_number`, `batch_number`, `administered_date`, `faskes_id`.
+- **`kipi_events`**: `id (UUID)`, `immunization_id` (foreign key wajib), `encounter_id`, `symptoms (JSONB)`, `severity`, `onset_date`.
+- **`satusehat_outbox`**: `id (UUID)`, `resource_type`, `local_entity_id`, `fhir_payload (JSONB)`, `sync_status`, `retry_count`.
+
+Semua timestamp disimpan sebagai `TIMESTAMPTZ` dalam UTC dan ditampilkan dalam zona waktu `Asia/Jakarta`, sesuai [konvensi proyek](AGENTS.md#tech-stack--conventions).
+
+## 2. Aturan integritas yang penting
+
+- Kode K1–K8, KF1–KF4, dan KN1–KN3 dihitung backend dari tanggal kunjungan dan HPHT atau tanggal lahir. Frontend tidak mengirim nilai kode sebagai input bebas.
+- Setiap catatan KIPI harus merujuk ke imunisasi yang valid melalui `immunization_id`.
+- Penutupan ANC karena persalinan dan pembukaan episode PNC serta Neonatal harus berada dalam satu transaksi database.
+- Cakupan penetapan peran harus mengikuti hierarki DIY → Kab/Kota → Faskes → Nakes.
+
+## 3. Rancangan antarmuka
+
+### Onboarding dan verifikasi
+
+- Untuk status `UNVERIFIED`, tampilkan alur pemeriksaan NIK/DTSEN, konfirmasi atau pengisian biodata, serta unggah dokumen dan nomor telepon.
+- Untuk status `PENDING_VERIFICATION`, tampilkan bahwa pengajuan sedang menunggu pemeriksaan.
+- Tampilkan metadata DTSEN sebagai data referensi sesuai kebijakan akses dan koreksi yang ditetapkan.
+
+### Workspace tenaga kesehatan
+
+- Tampilkan timeline pasien yang menghubungkan Catin, ANC, persalinan, PNC, dan Neonatal.
+- Sajikan daftar kunjungan yang sudah dilakukan dan kunjungan yang direncanakan.
+- Tandai layanan penting—misalnya pemeriksaan USG, SHK, atau Hb0—sebagai pengingat. Peringatan tidak boleh menghalangi pencatatan kondisi darurat.
+
+## 4. Keputusan yang masih perlu ditetapkan
+
+- Constraint unik dan strategi pencegahan episode ANC ganda.
+- Sumber kebenaran demografi dan proses rekonsiliasi People-Service.
+- Skema persetujuan akses, penyimpanan KTP, audit, dan masa retensi.
+- Kamus kode klinis dan kontrak pemetaan FHIR/SATUSEHAT.
+- Definisi tanggal, batas interval, dan pengecualian untuk kalkulasi kunjungan.

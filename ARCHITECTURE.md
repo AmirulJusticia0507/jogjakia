@@ -1,83 +1,90 @@
+# Arsitektur Sistem JogjaKIA
 
-# System Architecture — JogjaKIA
+## 1. Gambaran umum
 
-## 1. Arsitektur Tingkat Tinggi
-
-Sistem menerapkan **Modular Monolith** di sisi Backend Golang untuk menjaga konsistensi transaksi ACID antar-episode (misal: satu transaksi persalinan menutup ANC, membuat entitas bayi tanpa NIK sementara, membuka PNC, dan membuka Neonatal secara atomik)[cite: 2, 4].
+Backend dirancang sebagai **modular monolith** agar perubahan yang terkait dalam satu alur klinis dapat dijalankan dalam transaksi database yang konsisten. Contohnya, pencatatan persalinan perlu menutup episode ANC, membuat subjek bayi bila lahir hidup, dan membuka episode PNC serta Neonatal.
 
 ```text
 [Next.js Web Portal]
-       │ (HTTPS / REST JSON + Bearer JWT)
+       │ HTTPS / REST JSON + Bearer JWT
        ▼
-[Golang API Gateway & Middleware]
-  ├── AuthN: SSO DIY (OIDC) & Google OAuth2
-  ├── Guard: Citizen Verification Status Gate
-  └── AuthZ: Hierarchical Scope RBAC (DIY -> Kab/Kota -> Faskes -> Nakes)
-       │
-       ├──► [Identity & Verification Module] ──► DTSEN API & Object Storage (KTP)
-       ├──► [Master Subject & Temporary Baby Module] ──► People-Service[cite: 1, 4]
-       ├──► [Clinical Episode State Machine] ──► ANC (K1-K8), PNC, Neonatal, Catin[cite: 1, 5]
-       └──► [SATUSEHAT FHIR Mapper Worker] ──► Async Queue (Outbox Pattern)[cite: 5]
+[Go API: middleware dan modul domain]
+       ├── Autentikasi: SSO DIY (OIDC) dan Google OAuth2
+       ├── Verifikasi: pemeriksaan status verifikasi pengguna
+       ├── Otorisasi: RBAC dengan cakupan DIY → Kab/Kota → Faskes → Nakes
+       ├── Identitas dan verifikasi ── DTSEN API, penyimpanan dokumen
+       ├── Subjek pasien ──────────── People-Service
+       ├── Episode klinis ─────────── Catin, ANC, PNC, Neonatal
+       └── Pemetaan FHIR ──────────── antrean asinkron / outbox
        │
        ▼
-[PostgreSQL 17 Primary DB]
-2. Alur Otentikasi & Verifikasi Citizen
-Jalur ASN DIY:
-
-User login via SSO DIY 
-→
-→ Sistem membaca klaim NIP/NIK 
-→
-→ user_type = ASN_DIY, verification_status = VERIFIED_ASN. User langsung muncul di daftar kandidat role assignment.
-
-Jalur Non-ASN (Google Login):
-
-User login via Google 
-→
-→ verification_status = UNVERIFIED.
-
-User mengisi NIK & Nama Lengkap 
-→
-→ Backend menembak API DTSEN.
-
-Branch A (FOUND di DTSEN): Auto-fill metadata DTSEN (read-only), user hanya mengunggah foto KTP + Nomor HP aktif.
-
-Branch B (NOT FOUND di DTSEN): User mengisi form biodata manual (NIK, Nama, Tempat/Tgl Lahir, Alamat KTP, Alamat Domisili) + unggah foto KTP + Nomor HP aktif.
-
-Approval Verifikator: Verifikator memeriksa kesesuaian KTP vs form/DTSEN, lalu menetapkan satu dari 4 status:
-
-verified_registered_resident (Penduduk DIY & tercatat di DTSEN)
-
-verified_unregistered_resident (Penduduk DIY & tidak tercatat di DTSEN)
-
-verified_registered_non_resident (Luar DIY & tercatat di DTSEN)
-
-verified_unregistered_non_resident (Luar DIY & tidak tercatat di DTSEN)
-
-Rule: API POST /roles/assign menolak mutasi jika target user bukan ASN_DIY dan statusnya tidak diawali verified_*.
-
-3. State Machine Episode of Care
-Subject Resolution: Data induk ibu merujuk ke people_service_id (tidak duplikasi demografi)[cite: 1]. Bayi lahir hidup tanpa NIK dibuatkan temp_infant_subject (terikat mother_subject_id, birth_datetime, birth_order untuk kembar) hingga NIK terbit dan dimigrasi ke people-service.
-
-ANC (Kehamilan):
-
-Validasi anti-duplikasi: Menolak pembukaan episode ANC baru jika ibu masih memiliki episode ANC ACTIVE atau selisih HPHT < 30 hari.
-
-Target standar terbaru: 8 kunjungan (K1–K8) (tetap menjaga kompatibilitas agregasi laporan lama K4 & K6).
-
-Penomoran kunjungan (K1..K8, KF1..KF4, KN1..KN3) dikalkulasi otomatis oleh backend berdasarkan usia kehamilan/umur hari dari HPHT/tanggal lahir, bukan input manual nakes.
-
-Trigger Persalinan (Delivery Event):
-
-Dalam 1 transaksi database (db.BeginTx):
-
-Tutup EpisodeOfCare(ANC) dengan status FINISHED (outcome = LIVE_BIRTH | STILLBIRTH).
-
-Buka EpisodeOfCare(PNC) untuk ibu (jadwal auto-close H+42).
-
-Jika lahir hidup, buat record bayi dan buka EpisodeOfCare(NEONATAL) untuk masing-masing bayi (jadwal auto-close H+28).
-
-Cron / Scheduler Harian:
-
-Menutup otomatis episode PNC yang melewati hari ke-42 dan NEONATAL yang melewati hari ke-28[cite: 2]. Kunjungan bayi setelah hari ke-28 dicatat sebagai Encounter reguler tanpa episode_of_care_id.
+[PostgreSQL 17]
 ```
+
+Worker outbox mengirimkan resource ke SATUSEHAT secara asinkron. Status pengiriman dan percobaan ulang disimpan agar kegagalan integrasi tidak membatalkan pencatatan klinis lokal.
+
+## 2. Autentikasi dan verifikasi
+
+### ASN Pemerintah DIY
+
+1. Pengguna masuk melalui SSO DIY berbasis OIDC.
+2. Sistem memetakan klaim identitas yang diperlukan, seperti NIP atau NIK.
+3. Akun ditandai sebagai `ASN_DIY` dengan status verifikasi ASN.
+4. Kelayakan penetapan peran diperiksa oleh backend sesuai aturan pada [AGENTS.md](AGENTS.md).
+
+### Pengguna non-ASN
+
+1. Pengguna masuk melalui Google OAuth2 dan akun berstatus `UNVERIFIED`.
+2. Pengguna mengirim NIK dan nama untuk pemeriksaan DTSEN.
+3. Jika ditemukan, metadata DTSEN ditampilkan sebagai data referensi. Jika tidak ditemukan, pengguna mengisi biodata secara manual.
+4. Pengguna melengkapi nomor telepon dan mengunggah dokumen KTP.
+5. Verifikator memeriksa pengajuan dan menetapkan status yang sesuai.
+
+Status hasil verifikasi yang dirancang:
+
+- `verified_registered_resident`: penduduk DIY dan ditemukan di DTSEN.
+- `verified_unregistered_resident`: penduduk DIY dan tidak ditemukan di DTSEN.
+- `verified_registered_non_resident`: bukan penduduk DIY dan ditemukan di DTSEN.
+- `verified_unregistered_non_resident`: bukan penduduk DIY dan tidak ditemukan di DTSEN.
+
+Endpoint penetapan peran harus memeriksa tipe pengguna atau status verifikasinya di server. Rincian invariant tercantum dalam [AGENTS.md](AGENTS.md).
+
+## 3. Subjek dan episode layanan
+
+### Resolusi subjek
+
+Data induk pasien merujuk pada identitas di People-Service bila tersedia. Untuk bayi baru lahir yang belum memiliki NIK, rancangan menyediakan subjek sementara yang terhubung ke subjek ibu, waktu lahir, dan urutan kelahiran. Proses pemadanan ke identitas permanen perlu mempertahankan riwayat klinis.
+
+### Episode ANC
+
+- Backend menolak episode ANC baru bila masih ada episode ANC aktif untuk ibu yang sama.
+- Pemeriksaan jarak HPHT digunakan untuk mendeteksi kemungkinan duplikasi sesuai aturan domain yang disepakati.
+- Kode kunjungan K1–K8 dihitung backend berdasarkan HPHT dan tanggal kunjungan; kode tidak diterima sebagai input bebas dari frontend.
+- Pelaporan tetap dapat menyediakan agregasi kompatibilitas K4 dan K6 bila dibutuhkan oleh sistem lama.
+
+### Peristiwa persalinan
+
+Semua perubahan berikut dirancang berjalan dalam satu transaksi database:
+
+1. Menutup episode ANC dengan hasil persalinan yang tercatat.
+2. Membuka episode PNC untuk ibu.
+3. Bila bayi lahir hidup, membuat subjek bayi dan membuka episode Neonatal untuk setiap bayi.
+
+Transaksi harus dibatalkan seluruhnya jika salah satu perubahan gagal. Implementasi Go dapat menggunakan `pgx.Tx`.
+
+### Penutupan otomatis
+
+Scheduler meninjau episode yang melewati batas masa layanan dan menutup episode PNC setelah hari ke-42 serta episode Neonatal setelah hari ke-28. Kunjungan setelah episode Neonatal berakhir dicatat sebagai kunjungan reguler, sesuai kebijakan klinis yang berlaku.
+
+## 4. Batas modul yang direncanakan
+
+- **Identity & Verification:** autentikasi, profil, pemeriksaan DTSEN, dan alur verifikasi.
+- **Access Control:** penetapan peran dan validasi cakupan wilayah/fasilitas.
+- **Subject Registry:** referensi pasien dan subjek sementara bayi.
+- **Clinical Episodes:** siklus hidup episode serta penentuan kode kunjungan.
+- **Clinical Records:** encounter, pengukuran, imunisasi, dan kejadian KIPI.
+- **SATUSEHAT Integration:** pemetaan FHIR, outbox, pengiriman, dan percobaan ulang.
+
+## 5. Catatan implementasi
+
+Struktur ini adalah rancangan, bukan bukti bahwa seluruh integrasi atau aturan telah tersedia. Kontrak API, sumber data, pengelolaan persetujuan, retensi dokumen, dan pemetaan FHIR perlu ditetapkan sebelum modul terkait dibangun.

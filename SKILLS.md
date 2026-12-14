@@ -1,20 +1,46 @@
+# Spesifikasi Domain dan Integrasi
 
-# SKILLS.md — Domain & Technical Specification
+Dokumen ini merangkum kebutuhan pemetaan dan aturan domain yang direncanakan. Kode klinis, terminologi, dan kontrak SATUSEHAT harus diverifikasi terhadap spesifikasi resmi yang berlaku sebelum digunakan.
 
-## 1. HL7 FHIR R4 / SATUSEHAT Mapping Skill
+## 1. Pemetaan HL7 FHIR R4 / SATUSEHAT
 
-- Mapping `episodes_of_care` (ANC, PNC, NEONATAL, CATIN) $\rightarrow$ FHIR `EpisodeOfCare` dengan coding standard Kemenkes[cite: 5].
-- Mapping `encounters` $\rightarrow$ FHIR `Encounter` yang mereferensikan `EpisodeOfCare.id` (jika `EPISODE_BOUND`)[cite: 1, 5].
-- Mapping pemeriksaan lab (Hb, Triple Eliminasi HIV/Sifilis/HepB, SHK, PJB) $\rightarrow$ FHIR `Observation` dengan kode LOINC/SNOMED[cite: 3, 4, 5].
-- Mapping bayi baru lahir $\rightarrow$ FHIR `Patient` (temporary identifier) + `RelatedPerson` (hubungan ibu-anak)[cite: 4, 5].
+- Episode `CATIN`, `ANC`, `PNC`, dan `NEONATAL` dipetakan ke resource FHIR `EpisodeOfCare` dengan sistem dan kode terminologi yang disetujui.
+- Encounter yang terikat episode dipetakan ke FHIR `Encounter` dengan referensi ke `EpisodeOfCare` terkait.
+- Hasil pemeriksaan seperti Hb, skrining HIV/sifilis/hepatitis B, SHK, dan PJB dapat dipetakan ke `Observation` menggunakan terminologi yang berlaku, misalnya LOINC atau SNOMED CT bila sesuai.
+- Bayi sementara dipetakan ke identitas `Patient` yang sesuai dengan kontrak integrasi serta relasi ibu-anak melalui resource FHIR yang ditetapkan. Penggunaan identifier sementara dan `RelatedPerson` harus dikonfirmasi terhadap profil SATUSEHAT.
+- Pengiriman dilakukan melalui outbox agar kegagalan integrasi dapat dicoba ulang tanpa menghilangkan catatan lokal.
 
-## 2. Clinical Rules Engine Skill
+## 2. Aturan kalkulasi episode klinis
 
-- **Kalkulasi ANC (Revisi 8 Kunjungan)**:
-  - Trimester 1 (0–12 minggu): K1 (wajib dokter + USG)[cite: 2]
-  - Trimester 2 (13–27 minggu): K2, K3[cite: 2]
-  - Trimester 3 (28 minggu–lahir): K4, K5 (wajib dokter + USG), K6, K7, K8[cite: 2]
-  - Tetap menyediakan query agregasi `K4_COMPAT` dan `K6_COMPAT` untuk pelaporan historis SIMKIA[cite: 2].
-- **Kalkulasi Nifas (PNC) & Neonatal**:
-  - KF1 (6 jam–2 hari), KF2 (3–7 hari), KF3 (8–28 hari), KF4 (29–42 hari)[cite: 4].
-  - KN1 (6–48 jam), KN2 (3–7 hari), KN3 (8–28 hari)[cite: 4].
+### ANC — delapan kunjungan
+
+Rancangan distribusi kunjungan:
+
+- Trimester 1 (0–12 minggu): K1, dengan pemeriksaan dokter dan USG sesuai ketentuan klinis.
+- Trimester 2 (13–27 minggu): K2 dan K3.
+- Trimester 3 (28 minggu hingga persalinan): K4–K8; pemeriksaan dokter dan USG direncanakan pada K5.
+
+> Kode K1–K8 dihitung backend secara deterministik berdasarkan HPHT dan tanggal kunjungan. Aturan batas minggu, koreksi HPHT, kunjungan terlambat, dan kunjungan berulang harus dirinci bersama pemilik klinis. Jika laporan historis memerlukannya, sediakan agregasi kompatibilitas K4 dan K6 tanpa mengubah kode klinis sumber.
+
+### PNC dan Neonatal
+
+Rancangan interval kunjungan:
+
+- **PNC:** KF1 (6 jam–2 hari), KF2 (3–7 hari), KF3 (8–28 hari), KF4 (29–42 hari).
+- **Neonatal:** KN1 (6–48 jam), KN2 (3–7 hari), KN3 (8–28 hari).
+
+Kode kunjungan dihitung backend berdasarkan waktu lahir dan tanggal/waktu kunjungan. Zona waktu dan batas interval harus didefinisikan konsisten.
+
+## 3. Integritas domain
+
+- Backend menjadi sumber penentuan kode kunjungan; frontend tidak mengirim kode K/KF/KN sebagai input bebas.
+- Catatan KIPI wajib memiliki foreign key `immunization_id` yang valid.
+- Penutupan episode ANC karena persalinan serta pembukaan episode PNC dan Neonatal harus dilakukan dalam satu transaksi database.
+- Aturan akses dan kelayakan penetapan peran dirinci di [AGENTS.md](AGENTS.md).
+
+## 4. Hal yang perlu divalidasi
+
+- Versi profil FHIR/SATUSEHAT dan terminologi yang diwajibkan untuk tiap resource.
+- Aturan klinis resmi untuk jadwal ANC, PNC, Neonatal, serta layanan wajib.
+- Penanganan lahir mati, kehilangan kehamilan, kematian ibu/bayi, dan perpindahan fasilitas.
+- Ketentuan privasi, persetujuan, dan batas akses terhadap identitas maupun data klinis.
