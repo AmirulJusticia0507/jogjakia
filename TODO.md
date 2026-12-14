@@ -88,10 +88,9 @@ Temuan API People-Service dan keputusan integrasi yang masih dibutuhkan dicatat 
 - [ ] Implementasikan formulir ANC, PNC, dan Neonatal berdasarkan kamus data klinis yang disepakati. API episode/kunjungan tersedia; formulir terstruktur menunggu kamus ANC/PNC/Neonatal yang disahkan pemilik klinis.
 - [x] Implementasikan pencatatan imunisasi menggunakan kode vaksin KFA pada API klinis; produk harus aktif dan ditandai `dipakai` pada master vaksin. Endpoint Catin Td tetap memakai alur skrining khusus.
 - [x] Pastikan setiap catatan KIPI terhubung ke imunisasi yang valid. API KIPI memvalidasi imunisasi, fasilitas, tenaga kesehatan, dan Encounter opsional; foreign key `immunization_id` diwajibkan database.
-- [ ] Implementasikan outbox dan worker asinkron untuk integrasi SATUSEHAT FHIR R4. Masih perlu kontrak profil/mapping resource dan konfigurasi client OAuth2 serta organisasi/fasilitas SATUSEHAT sebelum payload operasional dikirim.
-- [ ] Tetapkan indikator dan definisi dashboard untuk Dinas Kesehatan DIY serta kabupaten/kota.
-  - [x] Sediakan API ringkasan teragregasi dan dibatasi role/scope: episode menurut jenis/status, Encounter, imunisasi, dan laporan KIPI pada rentang tanggal.
-  - [ ] Sahkan definisi indikator, tampilan dashboard, dan kebutuhan pelaporan bersama pemilik program klinis.
+- [ ] Implementasikan outbox dan worker asinkron untuk integrasi SATUSEHAT FHIR R4. URL sandbox OAuth/base sudah dicatat di `.env.example`; client ID/secret dan ID organisasi belum tersedia. Endpoint token, kontrak profil/mapping resource, dan aturan retry/idempotensi masih harus diverifikasi sebelum payload operasional dikirim.
+- [x] Sediakan baseline dashboard operasional untuk Dinas Kesehatan DIY, kabupaten/kota, dan faskes dengan scope role: episode menurut jenis/status, Encounter, imunisasi, dan laporan KIPI per rentang tanggal; tampilkan hitungan agregat tanpa identitas pasien.
+  - [ ] Sahkan indikator mutu/target program, denominator, dan kebutuhan pelaporan bersama pemilik program klinis; baseline tidak menghitung prevalensi atau capaian target.
 
 ## Fase 4 — PWA dan pengalaman pengguna
 

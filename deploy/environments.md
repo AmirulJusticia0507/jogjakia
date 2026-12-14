@@ -36,6 +36,9 @@ Status: diverifikasi sebagian pada 14 Desember 2026. Alias Vercel, nama environm
 | `PORT` | `8080` | TBD | TBD | Port internal layanan. |
 | `SSO_REALM_URL` | realm `satriya` | sama | sama | Dipakai untuk discovery dan verifikasi assertion. |
 | `SSO_CLIENT_ID` | `diy-gov` | TBD | TBD | Harus sama dengan audience token yang diterima. |
+| `KEYCLOAK_SERVICES_ISSUER_URL` | `https://sso.jogjaprov.go.id/realms/diy-gov-services` | TBD | TBD | Realm client layanan backend; terpisah dari realm login ASN `satriya`. |
+| `KEYCLOAK_SERVICES_CLIENT_ID` | `healthcare-be` | sama | sama | Client service-to-service; grant, role, audience, dan API tujuan perlu dikonfirmasi. |
+| `KEYCLOAK_SERVICES_CLIENT_SECRET` | kosong | secret backend | secret backend | Belum tersedia. Simpan hanya di runtime/secret store backend. |
 | `NON_ASN_SSO_REALM_URL` | `http://localhost:8182/realms/jogjakia` | TBD | TBD | Issuer harus sama dengan frontend. |
 | `NON_ASN_SSO_CLIENT_ID` | `jogjakia-web` | TBD | TBD | Validasi `aud`/`azp` issuer non-ASN. |
 | `COOKIE_SECURE` | `false` | `true` | `true` | Jangan matikan di lingkungan HTTPS. |

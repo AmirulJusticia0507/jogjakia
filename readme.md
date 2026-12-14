@@ -21,6 +21,7 @@ Sistem rekam medis elektronik (EMR) untuk pencatatan berkelanjutan kesehatan ibu
 - ASN Pemerintah DIY masuk melalui SSO/OIDC Pemprov DIY (realm `satriya`).
 - Pengguna non-ASN akan memakai realm Keycloak JogjaKIA yang dikelola terpisah; realm ini belum diprovisikan. Verifikasi identitas melalui NIK, DTSEN, dokumen KTP, dan nomor telepon tetap dilakukan sebagai proses tersendiri.
 - Verifikator menetapkan status kependudukan dan kecocokan DTSEN.
+- Form pengajuan verifikasi menyediakan autocomplete domisili provinsi sampai desa/kelurahan. Pengguna dapat memilih manual atau memakai lokasi perangkat untuk saran reverse-geocoding; koordinat tidak disimpan, sedangkan desa/kelurahan yang dipilih bersifat opsional dan hanya menjadi konteks verifikator.
 
 ### Penetapan peran berjenjang
 

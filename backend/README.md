@@ -13,6 +13,32 @@ Endpoint berikut memerlukan sesi login dan assignment aktif `kia.nakes` pada `fa
 - `POST /clinical/episodes/{episodeID}/immunizations` mencatat imunisasi KFA completed pada episode aktif selain Catin. Produk harus aktif dan `dipakai=true`; dosis, batch, kedaluwarsa, alasan program, dan waktu pemberian disimpan.
 - `POST /clinical/immunizations/{immunizationID}/kipi` mencatat narasi KIPI untuk imunisasi valid. `immunization_id` dan cakupan fasilitas diverifikasi; Encounter opsional harus berasal dari pasien/fasilitas yang sama.
 - `GET /clinical/dashboard/summary?from=YYYY-MM-DD&to=YYYY-MM-DD` memberi ringkasan agregat dengan scope `kia.diy`, `kia.kabkota`, atau `kia.faskes`: episode menurut jenis/status, Encounter, imunisasi, dan KIPI. Tanpa tanggal, rentang 30 hari terakhir dipakai; maksimal 367 hari.
+
+Contoh pencatatan imunisasi dan KIPI:
+
+```http
+POST /clinical/episodes/{episodeID}/immunizations
+Content-Type: application/json
+
+{
+  "facility_id": "<uuid-faskes>",
+  "vaccine_code": "<kode-kfa-aktif-dan-dipakai>",
+  "dose_number": 1,
+  "occurred_at": "2026-12-14T09:00:00+07:00",
+  "lot_number": "<nomor-batch>",
+  "expiration_date": "2027-12-31",
+  "reason_code": "<kode-alasan-program-bila-ditetapkan>"
+}
+
+POST /clinical/immunizations/{immunizationID}/kipi
+Content-Type: application/json
+
+{
+  "facility_id": "<uuid-faskes>",
+  "occurred_at": "2026-12-14T10:00:00+07:00",
+  "description": "Uraian kejadian yang dilaporkan"
+}
+```
 - `POST /clinical/episodes/{episodeID}/outcomes` secara atomik mencatat persalinan/abortus/kematian maternal dan menutup ANC. Persalinan membuka PNC bila ibu hidup dan membuat subjek serta episode Neonatal bagi bayi lahir hidup. Lahir mati disimpan pada detail kejadian tanpa episode Neonatal.
 - `POST /clinical/episodes/{episodeID}/deaths` mencatat kematian pada episode PNC/Neonatal dan menutup episode tersebut dalam transaksi.
 
