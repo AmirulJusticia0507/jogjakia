@@ -91,7 +91,7 @@ CREATE TABLE user_role_assignments (
     CHECK (
         (role_code = 'kia.diy' AND scope_region_id IS NULL AND scope_facility_id IS NULL) OR
         (role_code = 'kia.kabkota' AND scope_region_id IS NOT NULL AND scope_facility_id IS NULL) OR
-        (role_code IN ('kia.faskes', 'kia.nakes') AND scope_facility_id IS NOT NULL)
+        (role_code IN ('kia.faskes', 'kia.nakes') AND scope_region_id IS NULL AND scope_facility_id IS NOT NULL)
     )
 );
 
