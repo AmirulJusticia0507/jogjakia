@@ -21,6 +21,25 @@ Kalkulasi KF/KN sekarang dipakai saat pencatatan Encounter: KF1 minimal 6 dan ma
 
 Riwayat Catin dicatat melalui endpoint skrining dan Td di atas. Migrasi `0006_catin_tetanus.sql` menambahkan riwayat status tetanus, menghubungkan imunisasi ke episode, dan memasukkan tiga kode KFA Td dari katalog SATUSEHAT. Master data vaksin lainnya masih menunggu referensi resmi tervalidasi.
 
+## Healthcare reference API
+
+Base URL adalah server Go (default lokal `http://localhost:8080`). API menerima query Bruno `filter[field]` dan `page[number]` / `page[size]`; hasil koleksi berisi `data` dan metadata pagination. GET referensi bersifat publik. Mutasi memerlukan sesi JogjaKIA dan scope peran administratif yang sesuai.
+
+| Method | Route | Akses mutasi |
+| --- | --- | --- |
+| GET, POST | `/dusun` | `kia.diy` atau `kia.kabkota` wilayah terkait |
+| PUT | `/dusun/{kode}` | `kia.diy` atau `kia.kabkota` wilayah terkait |
+| GET, POST | `/faskes` | `kia.diy` atau `kia.kabkota` wilayah terkait |
+| GET, PUT | `/faskes/{id}` | `kia.diy` atau `kia.kabkota` untuk wilayah lama dan baru |
+| GET, POST | `/posyandu` | `kia.diy`, `kia.kabkota` wilayah terkait, atau `kia.faskes` pengelola |
+| PUT, DELETE | `/posyandu/{id}` | Pengelola faskes saat ini dan tujuan |
+| GET | `/profesi` | Tidak diperlukan |
+| GET, PUT | `/vaksin`, `/vaksin/{kfaCode}` | `kia.diy` |
+| GET, PUT, DELETE | `/wilayah-kerja`, `/wilayah-kerja/{desaKode}` | `kia.diy` atau `kia.kabkota` terkait |
+| GET | `/wilayah` | Tidak diperlukan |
+
+`POST /auth/dev-login` tidak tersedia; autentikasi lokal memakai OIDC exchange yang dikonfigurasi. Neon adalah database, bukan penyedia HTTP API. Jalankan migrasi backend sebelum menggunakan endpoint baru. Endpoint yang memerlukan desa/kecamatan hanya berfungsi setelah data wilayah tersebut dimuat ke tabel `wilayah`.
+
 Contoh request persalinan:
 
 ```json
@@ -115,3 +134,21 @@ go run ./cmd/bootstrap-admin
 ```
 
 Perintah bootstrap hanya digunakan operator tepercaya pada database yang dituju; jangan menaruh subject atau kredensial produksi di repositori.
+# Healthcare reference API
+
+Base URL is the Go API server (local default: `http://localhost:8080`). The API accepts the Bruno query convention `filter[field]` and `page[number]` / `page[size]`; collection responses include `data` and pagination metadata. Read endpoints are public. Mutations require a JogjaKIA session and the matching administrative role scope.
+
+| Method | Route | Access |
+| --- | --- | --- |
+| GET, POST | `/dusun` | Public read; `kia.diy` or matching `kia.kabkota` write |
+| PUT | `/dusun/{kode}` | `kia.diy` or matching `kia.kabkota` |
+| GET, POST | `/faskes` | Public read; `kia.diy` or matching `kia.kabkota` write |
+| GET, PUT | `/faskes/{id}` | Public read; `kia.diy` or both old and new matching `kia.kabkota` scopes to update |
+| GET, POST | `/posyandu` | Public read; `kia.diy`, matching `kia.kabkota`, or owning `kia.faskes` |
+| PUT, DELETE | `/posyandu/{id}` | Manager of current and target facility |
+| GET | `/profesi` | Public reference list |
+| GET, PUT | `/vaksin` and `/vaksin/{kfaCode}` | Public read; `kia.diy` write |
+| GET, PUT, DELETE | `/wilayah-kerja` and `/wilayah-kerja/{desaKode}` | Public read; matching region manager write |
+| GET | `/wilayah` | Public, supports `filter[level]` and `filter[induk_kode]` |
+
+`POST /auth/dev-login` is intentionally not registered. Local identity development uses the configured OIDC exchange flow; the Neon database is a storage backend and does not provide HTTP routes. Apply migrations through the backend migration runner before using the new reference endpoints. Village-dependent operations require village and district records in `wilayah`.
