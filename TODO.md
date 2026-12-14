@@ -109,4 +109,4 @@ Temuan API People-Service dan keputusan integrasi yang masih dibutuhkan dicatat 
 - [x] Aktifkan pipeline deployment Git Vercel; deployment `main` otomatis telah berstatus READY.
 - [ ] Isi konfigurasi Production dan verifikasi login, domain, callback, serta backend sebelum rilis fungsional.
 - [ ] Deploy backend Go, PostgreSQL, penyimpanan dokumen, dan worker integrasi pada layanan terpisah yang memenuhi kebutuhan operasional dan tata kelola data. Image `backend/Dockerfile` sudah diuji lokal, tetapi registry, host, database, dan object storage belum dipilih.
-- [ ] Verifikasi domain, HTTPS, environment variables, callback autentikasi, CORS, backup, dan pemantauan sebelum rilis produksi.
+- [ ] Verifikasi domain, HTTPS, environment variables, callback autentikasi, CORS, backup, dan pemantauan sebelum rilis produksi. Gunakan `node deploy/verify-environment.mjs <origin>` untuk memeriksa keenam butir yang dapat diuji otomatis; saat ini 3/6 lulus pada URL publik karena `BACKEND_URL` dan konfigurasi login belum lengkap.

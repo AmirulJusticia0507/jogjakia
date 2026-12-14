@@ -195,6 +195,24 @@ Konsekuensi yang harus disetujui bersamaan:
 
 Pemeriksaan Vercel pada 14 Desember 2026 menemukan `SSO_REALM_URL`, `SSO_CLIENT_ID=diy-gov`, dan `SSO_REDIRECT_URI` pada Preview/Production, serta `DATABASE_URL` hanya pada Production. Preview dibatasi ke branch `phase-1-verification`. Nilai realm cocok dengan issuer `satriya`. Tidak ditemukan `BACKEND_URL` atau variabel realm non-ASN bersama. `DATABASE_URL` berada pada proyek frontend dan tidak dipakai kode frontend; API Go tetap memerlukan deployment terpisah. Callback SSO dan Standard Flow client belum dikonfirmasi pada pengelola SSO. Karena `BACKEND_URL` kosong dan alias Git terlindungi Deployment Protection, langkah 2–5 belum dapat diselesaikan; lihat probe pada bagian 2.2.
 
+### 7.1 Skrip pemeriksaan otomatis
+
+`deploy/verify-environment.mjs` menjalankan pemeriksaan di atas tanpa dependensi eksternal dan tanpa mencetak rahasia. Skrip menolak origin non-HTTPS kecuali localhost, lalu memeriksa enam hal:
+
+1. `GET /` dan `GET /login` mengembalikan `200`.
+2. `GET /api/auth/login?provider=asn` mengarah ke endpoint otorisasi OIDC, bukan `/login?error=config` atau Vercel Deployment Protection, dengan `response_type=code`, PKCE `S256`, `state`, dan `redirect_uri` yang origin-nya sama dengan origin yang diuji.
+3. Pemeriksaan yang sama untuk `provider=non-asn`.
+4. `GET /api/backend/me` mengembalikan `200`/`401`/`403`, bukan `503`.
+5. `GET /api/auth/callback` tanpa `code`/`state` ditolak ke `/login?error=state`.
+6. Ringkasan `PASS`/`FAIL` dengan exit code non-nol bila ada yang gagal.
+
+```powershell
+node deploy/verify-environment.mjs https://frontend-murex-three-60.vercel.app
+node deploy/verify-environment.mjs http://localhost:3000 --allow-http
+```
+
+Hasil 14 Desember 2026 terhadap `https://frontend-murex-three-60.vercel.app` adalah **3/6 lulus**: `/`, `/login`, dan penolakan callback lulus; kedua route login gagal dengan `/login?error=config` dan `/api/backend/me` mengembalikan `503`. Ini konsisten dengan bagian 2.2 dan menjadi bukti bahwa environment belum lengkap. Terhadap tumpukan lokal, `provider=non-asn` lulus (mengarah ke issuer Keycloak lokal) sehingga jalur sukses skrip juga terbukti. Terhadap alias Git `main`, skrip melaporkan **0/6** karena setiap request dijawab `302` ke `vercel.com/sso-api` (Deployment Protection); ini membuktikan alias tersebut tidak dapat dipakai sebagai origin callback OAuth. Jalankan skrip ini setelah mengisi environment dan mendeploy ulang; login baru boleh dianggap terverifikasi bila keenam pemeriksaan lulus.
+
 ## 8. Input yang diperlukan untuk membuka blocker
 
 | ID | Blocker | Dibutuhkan dari | Input minimum |
