@@ -51,6 +51,8 @@ Daftar ini mengurutkan pekerjaan berdasarkan dependensi. Item yang masih berupa 
 - [ ] Bangun alur pengajuan dan dashboard verifikator untuk empat status verifikasi.
 - [x] Implementasikan layanan internal penetapan peran dengan eligibility dan cakupan wilayah/fasilitas berjenjang.
 - [x] Hubungkan layanan RBAC ke endpoint dengan aktor dari sesi server tervalidasi.
+- [x] Sediakan perintah operator satu-kali untuk bootstrap admin DIY pertama setelah akun ASN masuk SSO.
+- [ ] Jalankan bootstrap pada lingkungan tujuan setelah subject OIDC admin awal ditetapkan dan diverifikasi.
 
 ## Fase 2 — Registri subjek dan episode layanan
 

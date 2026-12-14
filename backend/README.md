@@ -18,3 +18,14 @@ Untuk menjalankan API, gunakan `go run ./cmd/api`. Tanpa `DATABASE_URL`, livenes
 `POST /auth/exchange` memvalidasi signature, issuer, expiry, dan audience (`aud` memuat client ID atau `azp` sama dengan client ID) token ASN melalui OIDC discovery/JWKS, lalu mengambil `sub`, `name`, dan email lewat UserInfo. Klaim NIP bersifat opsional sampai mapper klaim dikonfirmasi pengelola SSO. Layanan mengeluarkan sesi opaque `HttpOnly`; hanya hash sesi yang disimpan. `/me`, `/auth/logout`, dan `/roles` memakai sesi tersebut. Pengguna non-ASN tetap memakai realm Keycloak JogjaKIA yang terpisah dan belum diprovisikan.
 
 Penetapan peran tersedia melalui `POST /roles` dan layanan `internal/iam`. Aktor diambil dari sesi server, bukan body request. Layanan menolak cakupan yang tidak sesuai hierarki, memeriksa eligibility target, dan menyimpan assignment dalam transaksi.
+
+## Bootstrap administrator awal
+
+Setelah migrasi, akun admin awal harus lebih dulu masuk melalui SSO ASN sehingga record `users.sso_subject` terbentuk. Operator database menjalankan bootstrap satu kali dengan `BOOTSTRAP_ADMIN_SSO_SUBJECT` yang telah diverifikasi. Perintah menolak mengganti admin DIY aktif yang sudah ada dan aman dijalankan ulang untuk subject admin yang sama:
+
+```powershell
+$env:BOOTSTRAP_ADMIN_SSO_SUBJECT = "<subject OIDC yang sudah diverifikasi>"
+go run ./cmd/bootstrap-admin
+```
+
+Perintah bootstrap hanya digunakan operator tepercaya pada database yang dituju; jangan menaruh subject atau kredensial produksi di repositori.
