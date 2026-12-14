@@ -16,6 +16,7 @@ Status: draf per 14 Desember 2026. Jalur OIDC non-ASN kini tersedia secara konfi
 
 ### 1.2 Hal yang wajib dikonfirmasi
 
+- Metadata `https://sso.jogjaprov.go.id/realms/satriya/.well-known/openid-configuration` saat ini merespons dengan issuer yang cocok dan mengiklankan metode PKCE `S256`. Ini mengonfirmasi kemampuan realm, bukan konfigurasi Standard Flow client atau callback khusus `diy-gov`.
 - **Jenis token assertion.** Implementasi saat ini mengirim `access_token` dan memverifikasinya sebagai JWT bertanda tangan, lalu memanggil UserInfo dengan token yang sama. Pengelola SSO harus memastikan access token memang JWT dengan `aud`/`azp` yang memuat client ID. Alternatif yang lebih eksplisit adalah mengirim `id_token` sebagai assertion. Pilih salah satu dan dokumentasikan.
 - **Klaim NIP.** Backend memetakan klaim `nip` bila tersedia. Nama mapper, apakah klaim berada di token atau UserInfo, dan apakah nilainya dijamin unik harus dikonfirmasi.
 - **Klaim nama dan email.** Pastikan `name` selalu tersedia dan email tidak bentrok dengan pengguna lain. Perilaku bila email kosong atau duplikat perlu ditetapkan.
