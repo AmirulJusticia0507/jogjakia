@@ -61,6 +61,9 @@ export default async function LoginPage({
         <p className="login-privacy">
           SSO ASN dan Keycloak JogjaKIA adalah jalur autentikasi terpisah. JogjaKIA tidak meminta atau menyimpan kata sandi maupun OTP.
         </p>
+        <p className="login-privacy">
+          Akun non-ASN perlu menyelesaikan <Link className="verify-link" href="/verifikasi">verifikasi identitas</Link> sebelum menggunakan layanan.
+        </p>
         <Link className="login-back" href="/">Kembali ke beranda</Link>
       </section>
     </main>
