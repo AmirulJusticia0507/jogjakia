@@ -35,12 +35,13 @@ type referenceResponse struct {
 }
 
 type wilayahItem struct {
-	Kode      string     `json:"kode"`
-	Nama      string     `json:"nama"`
-	Level     string     `json:"level"`
-	IndukKode *string    `json:"induk_kode"`
-	KodeBPS   *string    `json:"kode_bps,omitempty"`
-	SyncedAt  *time.Time `json:"synced_at"`
+	Kode       string     `json:"kode"`
+	Nama       string     `json:"nama"`
+	Level      string     `json:"level"`
+	IndukKode  *string    `json:"induk_kode"`
+	KodeBPS    *string    `json:"kode_bps,omitempty"`
+	SyncedAt   *time.Time `json:"synced_at"`
+	SyncSource string     `json:"sync_source"`
 }
 
 type faskesItem struct {
@@ -191,7 +192,7 @@ func (h *Handlers) listWilayah(w http.ResponseWriter, r *http.Request) {
 		SELECT kode, nama,
 			CASE level WHEN 'PROVINSI' THEN 'provinsi' WHEN 'KABUPATEN_KOTA' THEN 'kab_kota'
 				WHEN 'KECAMATAN' THEN 'kecamatan' ELSE 'desa' END,
-			parent_kode, kode_bps, synced_at
+			parent_kode, kode_bps, synced_at, sync_source
 		FROM wilayah WHERE ($1::text IS NULL OR level = $1) AND ($2 = '' OR parent_kode = $2)
 		ORDER BY kode OFFSET $3 LIMIT $4`, levelCode, parent, page.offset, page.size)
 	if err != nil {
@@ -202,7 +203,7 @@ func (h *Handlers) listWilayah(w http.ResponseWriter, r *http.Request) {
 	items := make([]wilayahItem, 0)
 	for rows.Next() {
 		var item wilayahItem
-		if err := rows.Scan(&item.Kode, &item.Nama, &item.Level, &item.IndukKode, &item.KodeBPS, &item.SyncedAt); err != nil {
+		if err := rows.Scan(&item.Kode, &item.Nama, &item.Level, &item.IndukKode, &item.KodeBPS, &item.SyncedAt, &item.SyncSource); err != nil {
 			writeReferenceError(w, err)
 			return
 		}

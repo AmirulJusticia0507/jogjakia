@@ -1,0 +1,5 @@
+kode,nama,level,parent_kode,kode_bps
+11,NAD,provinsi,,11
+1101,KABUPATEN ACEH SELATAN,kab_kota,11,1101
+110101,BAKONGAN,kecamatan,1101,110101
+1101012001,KEUDE BAKONGAN,desa,110101,1101012001

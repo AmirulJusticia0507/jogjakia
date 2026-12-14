@@ -40,6 +40,27 @@ Base URL adalah server Go (default lokal `http://localhost:8080`). API menerima 
 
 `POST /auth/dev-login` tidak tersedia; autentikasi lokal memakai OIDC exchange yang dikonfigurasi. Neon adalah database, bukan penyedia HTTP API. Jalankan migrasi backend sebelum menggunakan endpoint baru. Endpoint yang memerlukan desa/kecamatan hanya berfungsi setelah data wilayah tersebut dimuat ke tabel `wilayah`.
 
+## Impor master wilayah nasional
+
+Tabel `wilayah` mendukung hierarki provinsi → kabupaten/kota → kecamatan → desa/kelurahan. Untuk memuat dataset, ekspor atau konversi rilis referensi resmi yang telah ditinjau ke CSV kanonis dengan kolom tepat `kode,nama,level,parent_kode,kode_bps`. `kode` harus berupa kode administrasi yang dipakai aplikasi; `kode_bps` opsional menyimpan padanan kode BPS. Contoh format ada di `examples/wilayah.template.csv`.
+
+Periksa file terlebih dahulu dalam mode dry-run (jalankan dari direktori `backend`):
+
+```powershell
+go run ./cmd/sync-wilayah -file .\wilayah-indonesia.csv -source "Kemendagri" -release "YYYY-MM"
+```
+
+Importer memeriksa kode ganda, level, seluruh induk, dan urutan hierarki. Setelah hasil validasi sesuai, jalankan dengan flag `-apply` dan `DATABASE_URL` untuk melakukan upsert dalam satu transaksi. Perintah mencatat checksum SHA-256 dan jumlah baris di `wilayah_sync_runs`; setiap baris menyimpan sumber dan waktu sinkronisasi. Aman dijalankan ulang untuk rilis yang sama. Baris yang tidak ada di snapshot baru tidak dihapus otomatis agar referensi klinis dan relasi lama tidak rusak; tinjau laporan perubahan sebelum menonaktifkan kode lama. Impor dikunci agar dua proses sinkronisasi tidak berjalan bersamaan.
+
+Contoh:
+
+```powershell
+$env:DATABASE_URL = "<connection string dari secret manager>"
+go run ./cmd/sync-wilayah -file .\wilayah-indonesia.csv -source "Kemendagri" -release "YYYY-MM" -apply
+```
+
+Rute `GET /wilayah?filter[level]=desa&filter[induk_kode]=<kode-kecamatan>&page[number]=1&page[size]=10` menyediakan navigasi bertingkat berhalaman. Gunakan filter induk, bukan mengunduh seluruh desa ke browser.
+
 Contoh request persalinan:
 
 ```json
@@ -134,21 +155,3 @@ go run ./cmd/bootstrap-admin
 ```
 
 Perintah bootstrap hanya digunakan operator tepercaya pada database yang dituju; jangan menaruh subject atau kredensial produksi di repositori.
-# Healthcare reference API
-
-Base URL is the Go API server (local default: `http://localhost:8080`). The API accepts the Bruno query convention `filter[field]` and `page[number]` / `page[size]`; collection responses include `data` and pagination metadata. Read endpoints are public. Mutations require a JogjaKIA session and the matching administrative role scope.
-
-| Method | Route | Access |
-| --- | --- | --- |
-| GET, POST | `/dusun` | Public read; `kia.diy` or matching `kia.kabkota` write |
-| PUT | `/dusun/{kode}` | `kia.diy` or matching `kia.kabkota` |
-| GET, POST | `/faskes` | Public read; `kia.diy` or matching `kia.kabkota` write |
-| GET, PUT | `/faskes/{id}` | Public read; `kia.diy` or both old and new matching `kia.kabkota` scopes to update |
-| GET, POST | `/posyandu` | Public read; `kia.diy`, matching `kia.kabkota`, or owning `kia.faskes` |
-| PUT, DELETE | `/posyandu/{id}` | Manager of current and target facility |
-| GET | `/profesi` | Public reference list |
-| GET, PUT | `/vaksin` and `/vaksin/{kfaCode}` | Public read; `kia.diy` write |
-| GET, PUT, DELETE | `/wilayah-kerja` and `/wilayah-kerja/{desaKode}` | Public read; matching region manager write |
-| GET | `/wilayah` | Public, supports `filter[level]` and `filter[induk_kode]` |
-
-`POST /auth/dev-login` is intentionally not registered. Local identity development uses the configured OIDC exchange flow; the Neon database is a storage backend and does not provide HTTP routes. Apply migrations through the backend migration runner before using the new reference endpoints. Village-dependent operations require village and district records in `wilayah`.
