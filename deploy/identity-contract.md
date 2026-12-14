@@ -25,6 +25,10 @@ Status: draf per 14 Desember 2026. Jalur OIDC non-ASN tersedia dan diverifikasi 
 - **Masa berlaku dan refresh.** Sesi backend saat ini 12 jam tanpa refresh token. Konfirmasi apakah identity-service akan menerbitkan `refresh_token`, aturan rotasi, dan pencabutan sesi.
 - **Logout.** Konfirmasi apakah logout lokal cukup atau perlu end-session endpoint SSO beserta `post_logout_redirect_uri`.
 
+### Status environment Vercel
+
+Pada 14 Desember 2026, `SSO_REALM_URL` telah diverifikasi cocok dengan issuer `satriya`; `SSO_CLIENT_ID=diy-gov` dan `SSO_REDIRECT_URI` sudah disimpan untuk alias Preview branch `phase-1-verification` dan alias Production `main`. Pengelola SSO masih perlu mengonfirmasi Standard Flow, audience/authorized party, klaim UserInfo, dan mendaftarkan kedua callback. `BACKEND_URL` publik belum tersedia sehingga alur belum dapat diuji end-to-end. Detail alias dan daftar environment ada di [`deploy/environments.md`](environments.md).
+
 ### 1.3 Kontrak exchange saat ini
 
 ```http

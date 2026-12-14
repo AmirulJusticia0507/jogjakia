@@ -22,8 +22,8 @@ Daftar ini mengurutkan pekerjaan berdasarkan dependensi. Item yang masih berupa 
 ## Status eksekusi dan blocker
 
 - Kerangka monorepo, aplikasi Next.js, login OIDC ASN berbasis PKCE, BFF sesi, manifest PWA, ikon, dan fallback offline statis sudah tersedia di workspace.
-- Proyek Vercel `jogjakia` memakai Root Directory `frontend/` dan sudah terhubung ke GitHub. Push commit terbaru ke `main` memicu deployment Production otomatis berstatus READY; Preview otomatis untuk branch kerja juga aktif. Push ke `phase-1-infra` menghasilkan Preview READY dengan alias `https://jogjakia-git-phase-1-infra-amirulputra0507-9703s-projects.vercel.app`.
-- Vercel belum memiliki environment variables (`vercel env ls` mengembalikan daftar kosong). Domain Vercel tersedia, tetapi backend URL dan callback SSO belum dikonfigurasi; login ASN belum dapat selesai. Matriks yang perlu diisi tersedia di [deploy/environments.md](deploy/environments.md).
+- Proyek Vercel `jogjakia` memakai Root Directory `frontend/` dan terhubung ke GitHub. Deployment Production `main` dan Preview branch `phase-1-verification` berstatus READY. Belum ada domain kustom; alias, callback, dan status deployment dicatat di [deploy/environments.md](deploy/environments.md).
+- Environment Vercel sebagian terisi: `SSO_REALM_URL` ada pada Preview/Production; `SSO_CLIENT_ID=diy-gov` dan `SSO_REDIRECT_URI` disiapkan untuk kedua environment (Preview khusus branch `phase-1-verification`); `DATABASE_URL` hanya ada di Production pada proyek frontend. `BACKEND_URL` dan environment Keycloak non-ASN belum tersedia. Callback belum didaftarkan/diuji oleh pengelola SSO.
 - Helper lokal mendokumentasikan realm SSO ASN `satriya`, client `diy-gov`, dan pertukaran sesi melalui `/auth/exchange`. Discovery issuer resmi merespons dan mengiklankan PKCE `S256`; status Standard Flow client dan callback masih perlu dikonfirmasi.
 - Backend Go menyediakan `/healthz`, `/readyz`, exchange OIDC ASN, exchange Keycloak non-ASN terkonfigurasi, sesi opaque, `/me`, logout, dan endpoint RBAC. Token diverifikasi lewat discovery/JWKS dan UserInfo; login tetap memerlukan realm/client dan callback yang aktif.
 - Keycloak non-ASN lokal sudah diprovisikan melalui profil Compose `keycloak` (realm `jogjakia`, issuer `http://localhost:8182/realms/jogjakia`). Discovery, import realm, Authorization Code + PKCE, dan login uji non-ASN berhasil; provisioning lingkungan bersama belum dilakukan. Template dan batasan ada di [deploy/keycloak/](deploy/keycloak/README.md).
@@ -39,9 +39,9 @@ Daftar ini mengurutkan pekerjaan berdasarkan dependensi. Item yang masih berupa 
 - [x] Hubungkan `frontend/` ke proyek Vercel dan buat deployment Preview pertama.
 - [x] Hubungkan Git integration agar perubahan branch membuat deployment Preview otomatis.
 - [x] Siapkan contoh environment Development dan dokumentasikan variable server-only tanpa rahasia di repositori.
-- [ ] Isi dan verifikasi environment Preview serta Production di Vercel; URL backend dan kredensial client per lingkungan belum tersedia. Rujukan: [deploy/environments.md](deploy/environments.md).
+- [ ] Lengkapi dan verifikasi environment Preview serta Production di Vercel. Realm, client ID, dan callback target sudah disimpan; masih perlu URL backend publik HTTPS, konfirmasi Standard Flow/client, serta realm non-ASN bersama. Rujukan: [deploy/environments.md](deploy/environments.md).
 - [x] Tetapkan model akses API melalui BFF server-side; CORS browser tetap ditutup selama API tidak diakses langsung lintas origin.
-- [ ] Tetapkan domain frontend, URL API backend, dan callback SSO/OAuth per lingkungan. Draf matriks: [deploy/environments.md](deploy/environments.md).
+- [ ] Tetapkan domain frontend, URL API backend, dan callback SSO/OAuth per lingkungan. Alias Vercel dan callback target tersedia, tetapi domain kustom/backend belum ada serta callback belum didaftarkan ke SSO. Draf: [deploy/environments.md](deploy/environments.md).
 - [x] Tambahkan konfigurasi Docker Compose PostgreSQL 17 dengan volume persisten dan port loopback.
 - [x] Jalankan PostgreSQL 17, verifikasi `pg_isready`, dan eksekusi runner migrasi dari database kosong; port host `5432`/`55432` diblokir rentang port Windows, verifikasi host memakai `65432`.
 - [x] Tetapkan runner migrasi transaksional serta skema awal pengguna, pengajuan verifikasi, penetapan peran, wilayah DIY, dan fasilitas kesehatan.

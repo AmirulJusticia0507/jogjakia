@@ -2,7 +2,7 @@
 
 Dokumen ini menetapkan struktur konfigurasi per lingkungan. Nilai yang ditandai **TBD** belum tersedia dan harus dikonfirmasi bersama pengelola domain, SSO, dan backend sebelum login dapat diverifikasi.
 
-Status: draf teknis per 14 Desember 2026. Dokumen ini bukan bukti bahwa domain, kredensial, atau callback sudah terdaftar.
+Status: diverifikasi sebagian pada 14 Desember 2026. Alias Vercel, nama environment, dan nilai callback diperiksa; callback belum dikonfirmasi terdaftar pada SSO dan backend belum memiliki URL publik.
 
 ## 1. Prinsip
 
@@ -18,11 +18,11 @@ Status: draf teknis per 14 Desember 2026. Dokumen ini bukan bukti bahwa domain, 
 
 | Variabel | Development | Preview | Production | Catatan |
 | --- | --- | --- | --- | --- |
-| `BACKEND_URL` | `http://localhost:8080` | TBD | TBD | Wajib HTTPS di luar localhost. |
+| `BACKEND_URL` | `http://localhost:8080` | TBD | TBD | Belum tersedia. Wajib HTTPS di luar localhost. |
 | `SSO_REALM_URL` | `https://sso.jogjaprov.go.id/realms/satriya` | sama | sama | Realm ASN DIY; konfirmasi ulang dengan pengelola SSO. |
-| `SSO_CLIENT_ID` | `diy-gov` | TBD | TBD | Client dapat berbeda per lingkungan. |
+| `SSO_CLIENT_ID` | `diy-gov` | `diy-gov` (branch `phase-1-verification`) | `diy-gov` | Nilai disimpan di Vercel; Standard Flow/audience belum dikonfirmasi pengelola SSO. |
 | `SSO_CLIENT_SECRET` | kosong untuk client public | secret Vercel | secret Vercel | Isi hanya bila client confidential. |
-| `SSO_REDIRECT_URI` | `http://localhost:3000/api/auth/callback` | `https://<branch-alias>/api/auth/callback` | `https://<domain>/api/auth/callback` | Harus terdaftar persis pada client SSO. |
+| `SSO_REDIRECT_URI` | `http://localhost:3000/api/auth/callback` | `https://jogjakia-git-phase-1-veri-3fe1c0-amirulputra0507-9703s-projects.vercel.app/api/auth/callback` | `https://jogjakia-git-main-amirulputra0507-9703s-projects.vercel.app/api/auth/callback` | Nilai disimpan di Vercel; pengelola SSO masih harus mendaftarkan callback persis ini. |
 | `NON_ASN_SSO_REALM_URL` | `http://localhost:8182/realms/jogjakia` | TBD | TBD | Issuer Keycloak JogjaKIA terpisah. Nilai lokal disediakan profil Compose `keycloak`; lingkungan bersama masih menunggu provisioning. |
 | `NON_ASN_SSO_CLIENT_ID` | `jogjakia-web` | sama | sama | Harus cocok dengan public client pada realm. |
 | `NON_ASN_SSO_CLIENT_SECRET` | kosong untuk public client | kosong | kosong | Tidak dipakai pada template Keycloak public client. |
@@ -32,7 +32,7 @@ Status: draf teknis per 14 Desember 2026. Dokumen ini bukan bukti bahwa domain, 
 
 | Variabel | Development | Preview | Production | Catatan |
 | --- | --- | --- | --- | --- |
-| `DATABASE_URL` | `postgres://...@localhost:65432/jogjakia?sslmode=disable` | TBD | TBD | Gunakan TLS di luar localhost. |
+| `DATABASE_URL` | `postgres://...@localhost:65432/jogjakia?sslmode=disable` | TBD | Secret tersedia pada proyek frontend, tetapi API Go belum dideploy untuk memakainya | Gunakan TLS di luar localhost. Jangan arahkan frontend langsung ke database. |
 | `PORT` | `8080` | TBD | TBD | Port internal layanan. |
 | `SSO_REALM_URL` | realm `satriya` | sama | sama | Dipakai untuk discovery dan verifikasi assertion. |
 | `SSO_CLIENT_ID` | `diy-gov` | TBD | TBD | Harus sama dengan audience token yang diterima. |
@@ -66,8 +66,8 @@ Issuer lokal `http://localhost:8182/realms/jogjakia` sudah diverifikasi: discove
 | Lingkungan | Origin frontend | Callback SSO | Status |
 | --- | --- | --- | --- |
 | Development | `http://localhost:3000` | `http://localhost:3000/api/auth/callback` | Dapat dipakai lokal. |
-| Preview | `https://jogjakia-git-phase-1-infra-amirulputra0507-9703s-projects.vercel.app` | origin yang sama + `/api/auth/callback` | Alias branch sudah aktif dan deployment Preview berstatus READY; pendaftaran callback di SSO belum dilakukan. |
-| Production | `https://jogjakia-git-main-amirulputra0507-9703s-projects.vercel.app` (alias Vercel sementara) | origin yang sama + `/api/auth/callback` | Domain resmi TBD; alias Vercel bukan domain final. |
+| Preview | `https://jogjakia-git-phase-1-veri-3fe1c0-amirulputra0507-9703s-projects.vercel.app` (branch `phase-1-verification`) | `https://jogjakia-git-phase-1-veri-3fe1c0-amirulputra0507-9703s-projects.vercel.app/api/auth/callback` | Alias branch dan deployment Preview berstatus READY. Callback sudah menjadi nilai environment, belum terdaftar/diuji pada SSO. |
+| Production | `https://jogjakia-git-main-amirulputra0507-9703s-projects.vercel.app` (alias branch Vercel) | `https://jogjakia-git-main-amirulputra0507-9703s-projects.vercel.app/api/auth/callback` | Deployment Production READY. Belum ada domain kustom; callback belum terdaftar/diuji pada SSO. |
 
 Ketentuan:
 
@@ -101,13 +101,13 @@ Ketentuan:
 5. Uji alur: `/login` → SSO → `/api/auth/callback` → `/api/backend/me` → logout.
 6. Periksa log deployment tanpa mencetak token, kode otorisasi, NIK, atau isi dokumen identitas.
 
-Per 14 Desember 2026, `vercel env ls` untuk proyek `jogjakia` masih kosong. Karena itu login SSO pada Preview/Production belum dapat diselesaikan.
+Pemeriksaan Vercel pada 14 Desember 2026 menemukan `SSO_REALM_URL` pada Preview/Production dan `DATABASE_URL` hanya pada Production. `SSO_CLIENT_ID` serta `SSO_REDIRECT_URI` kini disimpan sebagai Config; Preview dibatasi ke branch `phase-1-verification`. Nilai realm cocok dengan issuer `satriya`. Tidak ditemukan `BACKEND_URL` atau variabel realm non-ASN bersama. Environment Production `DATABASE_URL` berada pada proyek frontend dan tidak digunakan oleh kode frontend; deployment API Go terpisah masih dibutuhkan. Callback SSO dan Standard Flow client belum dikonfirmasi pada pengelola SSO. Daftar domain proyek tidak menunjukkan domain kustom.
 
 ## 7. Checklist sebelum rilis
 
-- [ ] Domain frontend Production ditetapkan dan diverifikasi.
+- [ ] Domain kustom frontend Production ditetapkan; alias Vercel tersedia dan deployment READY.
 - [ ] URL backend Preview dan Production tersedia serta memakai HTTPS.
-- [ ] Callback SSO terdaftar persis untuk setiap lingkungan.
+- [ ] Callback SSO terdaftar persis untuk setiap lingkungan; nilai Vercel sudah disiapkan.
 - [ ] Client SSO mengaktifkan Standard Flow dan PKCE `S256`.
 - [ ] Rahasia hanya tersimpan di environment Vercel/secret manager.
 - [ ] CORS backend sesuai kebijakan akses yang disetujui.
