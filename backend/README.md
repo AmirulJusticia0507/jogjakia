@@ -19,7 +19,7 @@ Payload hasil kehamilan memakai `type_code=persalinan|abortus|kematian`. Untuk p
 
 Kalkulasi KF/KN sekarang dipakai saat pencatatan Encounter: KF1 minimal 6 dan maksimal 48 jam; KF2–KF4 dan KN2–KN3 memakai umur hari pada zona `Asia/Jakarta`; KN1 6–48 jam. Kunjungan berulang pada periode yang sama tidak mendapat kode kedua. Batas tersebut bersumber dari pedoman Kemenkes yang ditautkan di `SKILLS.md`; perubahan kebijakan harus diperbarui di backend. Kamus skrining Catin lengkap, validasi jadwal K1–K6 oleh pemilik klinis, dan rekonsiliasi NIK bayi masih terbuka.
 
-Riwayat Catin dicatat melalui endpoint skrining dan Td di atas. Migrasi `0005_catin_tetanus.sql` menambahkan riwayat status tetanus, menghubungkan imunisasi ke episode, dan memasukkan tiga kode KFA Td dari katalog SATUSEHAT. Master data vaksin lainnya masih menunggu referensi resmi tervalidasi.
+Riwayat Catin dicatat melalui endpoint skrining dan Td di atas. Migrasi `0006_catin_tetanus.sql` menambahkan riwayat status tetanus, menghubungkan imunisasi ke episode, dan memasukkan tiga kode KFA Td dari katalog SATUSEHAT. Master data vaksin lainnya masih menunggu referensi resmi tervalidasi.
 
 Contoh request persalinan:
 
