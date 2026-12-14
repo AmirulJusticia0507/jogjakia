@@ -26,7 +26,8 @@ Daftar ini mengurutkan pekerjaan berdasarkan dependensi. Item yang masih berupa 
 - Vercel belum memiliki environment variables (`vercel env ls` mengembalikan daftar kosong). Domain Vercel tersedia, tetapi backend URL dan callback SSO belum dikonfigurasi; login ASN belum dapat selesai. Matriks yang perlu diisi tersedia di [deploy/environments.md](deploy/environments.md).
 - Helper lokal mendokumentasikan realm SSO ASN `satriya`, client `diy-gov`, dan pertukaran sesi melalui `/auth/exchange`. Discovery issuer resmi merespons dan mengiklankan PKCE `S256`; status Standard Flow client dan callback masih perlu dikonfirmasi.
 - Backend Go menyediakan `/healthz`, `/readyz`, exchange OIDC ASN, exchange Keycloak non-ASN terkonfigurasi, sesi opaque, `/me`, logout, dan endpoint RBAC. Token diverifikasi lewat discovery/JWKS dan UserInfo; login tetap memerlukan realm/client dan callback yang aktif.
-- Realm Keycloak JogjaKIA untuk non-ASN belum diprovisikan. Template draf tersedia di [deploy/keycloak/](deploy/keycloak/README.md); endpoint generator OTP helper tidak digunakan oleh aplikasi.
+- Keycloak non-ASN lokal sudah diprovisikan melalui profil Compose `keycloak` (realm `jogjakia`, issuer `http://localhost:8182/realms/jogjakia`). Discovery, import realm, Authorization Code + PKCE, dan login uji non-ASN berhasil; provisioning lingkungan bersama belum dilakukan. Template dan batasan ada di [deploy/keycloak/](deploy/keycloak/README.md).
+- Alur verifikasi non-ASN sudah diimplementasikan: pengajuan multipart dengan KTP, antrean verifikator, keputusan approve/reject, audit akses dokumen, dan empat status hasil yang diturunkan backend. Halaman `/verifikasi` dan `/verifikator` tersedia. Verifikator sementara dibatasi `kia.diy`; kontrak DTSEN, penyimpanan produksi, dan kebijakan verifikator masih terbuka.
 - Skema awal dan migrator telah diverifikasi pada PostgreSQL 17 lokal: container sehat, `pg_isready` menerima koneksi, migrasi dari database kosong berhasil dan idempoten, serta `/healthz` dan `/readyz` mengembalikan `200`. Port host `5432` dan `55432` diblokir rentang port Windows; verifikasi host memakai `65432`.
 
 ## Fase 1 — Fondasi, IAM, dan verifikasi
@@ -50,10 +51,10 @@ Daftar ini mengurutkan pekerjaan berdasarkan dependensi. Item yang masih berupa 
 - [x] Siapkan jalur login OIDC non-ASN yang terpisah, dikonfigurasi dengan issuer/client Keycloak tersendiri, dan membuat akun awal berstatus belum terverifikasi.
 - [x] Implementasikan validasi assertion ASN di backend, sesi opaque server-side, profil `/me`, logout, dan middleware sesi.
 - [x] Sambungkan endpoint penetapan peran ke actor ID tepercaya dari sesi server.
-- [ ] Provision realm Keycloak JogjaKIA yang terpisah untuk pengguna non-ASN. Template draf, belum diterapkan: [deploy/keycloak/](deploy/keycloak/README.md).
+- [ ] Provision realm Keycloak JogjaKIA yang terpisah untuk pengguna non-ASN pada lingkungan bersama. Realm lokal sudah diimpor dan diverifikasi; TLS, database persisten, domain, dan callback lingkungan bersama belum tersedia. Template: [deploy/keycloak/](deploy/keycloak/README.md).
 - [ ] Tetapkan kebijakan realm non-ASN, registrasi, OTP/MFA, dan verifikasi identitas. Draf: [deploy/identity-contract.md](deploy/identity-contract.md).
 - [ ] Tetapkan kontrak pemeriksaan NIK/DTSEN serta penyimpanan dokumen KTP. Draf: [deploy/identity-contract.md](deploy/identity-contract.md).
-- [ ] Bangun alur pengajuan dan dashboard verifikator untuk empat status verifikasi. Peran verifikator dan pemetaan status belum ditetapkan.
+- [x] Bangun alur pengajuan dan dashboard verifikator untuk empat status verifikasi. Backend menurunkan status dari dimensi `dtsen_registered` dan `diy_resident`; verifikator sementara dibatasi `kia.diy` sampai pemetaan peran ditetapkan.
 - [x] Implementasikan layanan internal penetapan peran dengan eligibility dan cakupan wilayah/fasilitas berjenjang.
 - [x] Hubungkan layanan RBAC ke endpoint dengan aktor dari sesi server tervalidasi.
 - [x] Sediakan perintah operator satu-kali untuk bootstrap admin DIY pertama setelah akun ASN masuk SSO.

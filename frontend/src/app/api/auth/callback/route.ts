@@ -154,7 +154,7 @@ export async function GET(request: NextRequest) {
       clearFlowCookies(failure);
       return failure;
     }
-    const response = NextResponse.redirect(new URL("/", request.url));
+    const response = NextResponse.redirect(new URL(provider === "non-asn" ? "/verifikasi" : "/", request.url));
     setBackendSessionCookies(response, setCookieLines);
     clearFlowCookies(response);
     return response;

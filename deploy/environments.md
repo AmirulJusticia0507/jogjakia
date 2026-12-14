@@ -23,8 +23,8 @@ Status: draf teknis per 14 Desember 2026. Dokumen ini bukan bukti bahwa domain, 
 | `SSO_CLIENT_ID` | `diy-gov` | TBD | TBD | Client dapat berbeda per lingkungan. |
 | `SSO_CLIENT_SECRET` | kosong untuk client public | secret Vercel | secret Vercel | Isi hanya bila client confidential. |
 | `SSO_REDIRECT_URI` | `http://localhost:3000/api/auth/callback` | `https://<branch-alias>/api/auth/callback` | `https://<domain>/api/auth/callback` | Harus terdaftar persis pada client SSO. |
-| `NON_ASN_SSO_REALM_URL` | TBD | TBD | TBD | Issuer Keycloak JogjaKIA terpisah; kosong sampai realm diprovisikan. |
-| `NON_ASN_SSO_CLIENT_ID` | `jogjakia-web` setelah import | sama | sama | Harus cocok dengan public client pada realm. |
+| `NON_ASN_SSO_REALM_URL` | `http://localhost:8182/realms/jogjakia` | TBD | TBD | Issuer Keycloak JogjaKIA terpisah. Nilai lokal disediakan profil Compose `keycloak`; lingkungan bersama masih menunggu provisioning. |
+| `NON_ASN_SSO_CLIENT_ID` | `jogjakia-web` | sama | sama | Harus cocok dengan public client pada realm. |
 | `NON_ASN_SSO_CLIENT_SECRET` | kosong untuk public client | kosong | kosong | Tidak dipakai pada template Keycloak public client. |
 | `NON_ASN_SSO_REDIRECT_URI` | `http://localhost:3000/api/auth/callback` | `https://<branch-alias>/api/auth/callback` | `https://<domain>/api/auth/callback` | Wajib cocok dengan redirect URI pada client Keycloak. |
 
@@ -36,9 +36,10 @@ Status: draf teknis per 14 Desember 2026. Dokumen ini bukan bukti bahwa domain, 
 | `PORT` | `8080` | TBD | TBD | Port internal layanan. |
 | `SSO_REALM_URL` | realm `satriya` | sama | sama | Dipakai untuk discovery dan verifikasi assertion. |
 | `SSO_CLIENT_ID` | `diy-gov` | TBD | TBD | Harus sama dengan audience token yang diterima. |
-| `NON_ASN_SSO_REALM_URL` | kosong sampai Keycloak aktif | TBD | TBD | Issuer harus sama dengan frontend. |
-| `NON_ASN_SSO_CLIENT_ID` | kosong sampai Keycloak aktif | TBD | TBD | Validasi `aud`/`azp` issuer non-ASN. |
+| `NON_ASN_SSO_REALM_URL` | `http://localhost:8182/realms/jogjakia` | TBD | TBD | Issuer harus sama dengan frontend. |
+| `NON_ASN_SSO_CLIENT_ID` | `jogjakia-web` | TBD | TBD | Validasi `aud`/`azp` issuer non-ASN. |
 | `COOKIE_SECURE` | `false` | `true` | `true` | Jangan matikan di lingkungan HTTPS. |
+| `KTP_STORAGE_DIR` | `var/ktp` (di luar repositori) | TBD | TBD | Direktori privat dokumen KTP; produksi memerlukan object storage dan retensi. |
 
 ### Database lokal
 
@@ -49,6 +50,16 @@ Status: draf teknis per 14 Desember 2026. Dokumen ini bukan bukti bahwa domain, 
 | `POSTGRES_PASSWORD` | nilai lokal | Jangan gunakan nilai contoh di lingkungan bersama. |
 | `POSTGRES_PORT` | `65432` | Pilih port loopback di luar rentang yang dikecualikan Windows/Hyper-V. |
 | `DATABASE_URL` | `postgres://...@localhost:65432/jogjakia?sslmode=disable` | Dipakai runner migrasi dan API. |
+
+### Keycloak lokal (profil Compose `keycloak`)
+
+| Variabel | Nilai contoh | Catatan |
+| --- | --- | --- |
+| `KEYCLOAK_PORT` | `8182` | Port loopback; hindari port yang sudah dipakai layanan lain. |
+| `KEYCLOAK_ADMIN_USERNAME` | `admin` | Hanya untuk instance lokal. |
+| `KEYCLOAK_ADMIN_PASSWORD` | nilai lokal | Jangan gunakan nilai contoh di lingkungan bersama. |
+
+Issuer lokal `http://localhost:8182/realms/jogjakia` sudah diverifikasi: discovery merespons, realm `jogjakia` terimpor, dan login Authorization Code + PKCE mengarah kembali ke `/verifikasi`. Instance ini hanya untuk pengembangan; lihat [`keycloak/README.md`](keycloak/README.md).
 
 ## 3. Domain dan callback
 

@@ -32,6 +32,7 @@ export default function Home() {
           <a href="#layanan">Layanan</a>
           <a href="#perjalanan">Perjalanan KIA</a>
           <a href="#tentang">Tentang JogjaKIA</a>
+          <a href="/verifikator">Verifikator</a>
         </nav>
         <a className="login-link" href="/login">Masuk <span aria-hidden="true">↗</span></a>
       </header>
@@ -106,7 +107,7 @@ export default function Home() {
       <section className="service-strip" id="layanan">
         <div className="service-intro"><span className="section-kicker">LAYANAN TERHUBUNG</span><h2>Informasi yang dekat.<br /><em>Perhatian yang utuh.</em></h2><p>Ruang digital untuk membantu keluarga dan tenaga kesehatan menjaga kesinambungan layanan ibu dan anak di DIY.</p><a className="button button-primary" href="#masuk">Mulai perjalanan <span aria-hidden="true">↗</span></a></div>
         <div className="service-card-grid">
-          <article className="service-card"><span className="service-icon icon-sage">✿</span><h3>Untuk keluarga</h3><p>Kenali tahapan layanan dan siapkan informasi penting untuk setiap kunjungan.</p><a href="#tentang">Lihat panduan <span aria-hidden="true">→</span></a></article>
+          <article className="service-card"><span className="service-icon icon-sage">✿</span><h3>Untuk keluarga</h3><p>Kenali tahapan layanan dan siapkan informasi penting untuk setiap kunjungan.</p><a href="/verifikasi">Verifikasi akun warga <span aria-hidden="true">→</span></a></article>
           <article className="service-card"><span className="service-icon icon-blue">⌘</span><h3>Untuk tenaga kesehatan</h3><p>Ikuti perjalanan pelayanan ibu dan anak secara lebih terstruktur dan terhubung.</p><a href="/login">Masuk workspace ASN <span aria-hidden="true">→</span></a></article>
         </div>
       </section>

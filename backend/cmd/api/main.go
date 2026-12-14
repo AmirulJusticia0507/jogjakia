@@ -12,6 +12,7 @@ import (
 	"github.com/AmirulJusticia0507/jogjakia/backend/internal/api"
 	"github.com/AmirulJusticia0507/jogjakia/backend/internal/auth"
 	"github.com/AmirulJusticia0507/jogjakia/backend/internal/clinical"
+	"github.com/AmirulJusticia0507/jogjakia/backend/internal/verification"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -23,6 +24,7 @@ func main() {
 
 	var pool *pgxpool.Pool
 	var asnVerifier, nonASNVerifier *auth.OIDCVerifier
+	var verificationService *verification.Service
 	if databaseURL := os.Getenv("DATABASE_URL"); databaseURL != "" {
 		var err error
 		pool, err = pgxpool.New(context.Background(), databaseURL)
@@ -30,6 +32,16 @@ func main() {
 			log.Fatalf("configure database: %v", err)
 		}
 		defer pool.Close()
+		documentDirectory := os.Getenv("KTP_STORAGE_DIR")
+		if documentDirectory == "" {
+			documentDirectory = "var/ktp"
+		}
+		documentStore, err := verification.NewLocalStore(documentDirectory)
+		if err != nil {
+			log.Printf("verification document store unavailable; verification endpoints disabled: %v", err)
+		} else {
+			verificationService = &verification.Service{Pool: pool, Store: documentStore}
+		}
 		issuer := os.Getenv("SSO_REALM_URL")
 		if issuer == "" {
 			issuer = "https://sso.jogjaprov.go.id/realms/satriya"
@@ -77,7 +89,7 @@ func main() {
 		}
 		writeJSON(w, http.StatusOK, `{"status":"ready"}`)
 	})
-	(&api.Handlers{Pool: pool, ASNVerifier: asnVerifier, NonASNVerifier: nonASNVerifier}).Register(mux)
+	(&api.Handlers{Pool: pool, ASNVerifier: asnVerifier, NonASNVerifier: nonASNVerifier, Verification: verificationService}).Register(mux)
 
 	server := &http.Server{
 		Addr:              ":" + port,

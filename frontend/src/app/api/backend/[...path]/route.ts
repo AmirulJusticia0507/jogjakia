@@ -23,6 +23,12 @@ async function forward(request: NextRequest, context: RouteContext) {
   if (!ALLOWED_METHODS.has(request.method)) {
     return NextResponse.json({ error: "Method tidak diizinkan." }, { status: 405, headers: { Allow: "GET, POST, PUT, PATCH, DELETE" } });
   }
+  if (request.method !== "GET" && request.method !== "HEAD") {
+    const origin = request.headers.get("origin");
+    if (origin && origin !== new URL(request.url).origin) {
+      return NextResponse.json({ error: "Origin tidak diizinkan." }, { status: 403 });
+    }
+  }
 
   const { path } = await context.params;
   if (!path?.length || path.some((segment) => segment === "." || segment === ".." || segment.includes("/"))) {
@@ -56,7 +62,7 @@ async function forward(request: NextRequest, context: RouteContext) {
       signal: AbortSignal.timeout(20000),
     });
     const responseHeaders = new Headers();
-    for (const name of ["content-type", "cache-control", "etag", "last-modified"]) {
+    for (const name of ["content-type", "cache-control", "content-disposition", "x-content-type-options", "etag", "last-modified"]) {
       const value = upstream.headers.get(name);
       if (value) responseHeaders.set(name, value);
     }
