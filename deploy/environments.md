@@ -88,7 +88,7 @@ Remove-Item "$env:TEMP\jogjakia-prod-env.txt" -Force
 
 | Variabel | Development | Preview | Production | Catatan |
 | --- | --- | --- | --- | --- |
-| `BACKEND_URL` | `http://localhost:8080` | TBD | TBD | Belum tersedia. Wajib HTTPS di luar localhost. |
+| `BACKEND_URL` | `http://localhost:8080` | TBD | TBD | Harus sama dengan `PORT` API Go (default `8080`). Wajib HTTPS di luar localhost. |
 | `SSO_REALM_URL` | `https://sso.jogjaprov.go.id/realms/satriya` | sama; sudah diisi di Vercel | sama; sudah diisi di Vercel | Realm ASN DIY; konfirmasi ulang dengan pengelola SSO. |
 | `SSO_CLIENT_ID` | `diy-gov` | `diy-gov` (branch `phase-1-verification`); sudah diisi di Vercel | `diy-gov`; sudah diisi di Vercel | Nilai disimpan di Vercel; Standard Flow/audience belum dikonfirmasi pengelola SSO. |
 | `SSO_CLIENT_SECRET` | kosong untuk client public | secret Vercel | secret Vercel | Isi hanya bila client confidential. |
@@ -103,7 +103,7 @@ Remove-Item "$env:TEMP\jogjakia-prod-env.txt" -Force
 | Variabel | Development | Preview | Production | Catatan |
 | --- | --- | --- | --- | --- |
 | `DATABASE_URL` | `postgres://...@localhost:65432/jogjakia?sslmode=disable` | TBD | Secret tersedia pada proyek frontend, tetapi API Go belum dideploy untuk memakainya | Gunakan TLS di luar localhost. Jangan arahkan frontend langsung ke database. |
-| `PORT` | `8080` | TBD | TBD | Port internal layanan. |
+| `PORT` | `8080` | TBD | TBD | Port internal layanan. `BACKEND_URL` frontend harus menunjuk port yang sama. |
 | `SSO_REALM_URL` | realm `satriya` | sama | sama | Dipakai untuk discovery dan verifikasi assertion. |
 | `SSO_CLIENT_ID` | `diy-gov` | TBD | TBD | Harus sama dengan audience token yang diterima. |
 | `NON_ASN_SSO_REALM_URL` | `http://localhost:8182/realms/jogjakia` | TBD | TBD | Issuer harus sama dengan frontend. |
@@ -130,6 +130,20 @@ Remove-Item "$env:TEMP\jogjakia-prod-env.txt" -Force
 | `KEYCLOAK_ADMIN_PASSWORD` | nilai lokal | Jangan gunakan nilai contoh di lingkungan bersama. |
 
 Issuer lokal `http://localhost:8182/realms/jogjakia` sudah diverifikasi: discovery merespons, realm `jogjakia` terimpor, dan login Authorization Code + PKCE mengarah kembali ke `/verifikasi`. Instance ini hanya untuk pengembangan; lihat [`keycloak/README.md`](keycloak/README.md).
+
+### 3.1 Menjalankan tumpukan lokal
+
+1. `docker compose up -d postgres` dan `docker compose --profile keycloak up -d keycloak`.
+2. Jalankan migrasi: `DATABASE_URL=... go run ./cmd/migrate` dari `backend/`.
+3. Jalankan API: `PORT=8080 DATABASE_URL=... go run ./cmd/api` (atau `PORT` lain bila `8080` sudah dipakai).
+4. Salin `frontend/.env.example` ke `frontend/.env.local`, lalu pastikan `BACKEND_URL` menunjuk `PORT` API di langkah 3.
+5. Jalankan `npm run dev` dan verifikasi:
+
+```powershell
+npm run verify:env -- http://localhost:3000 --allow-http
+```
+
+Hasil 14 Desember 2026 pada mesin pengembangan: **6/6 lulus** (ASN → `sso.jogjaprov.go.id`, non-ASN → Keycloak lokal, `/api/backend/me` → `401`, callback menolak request tanpa state). Pada mesin itu `PORT` API memakai `18080` karena `8080` sudah dipakai proses lain; itu pilihan lokal, bukan nilai bawaan. `frontend/.env.local` bersifat gitignored dan tidak boleh di-commit.
 
 ## 4. Domain dan callback
 
