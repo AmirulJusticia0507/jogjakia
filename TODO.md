@@ -37,7 +37,8 @@ Daftar ini mengurutkan pekerjaan berdasarkan dependensi. Item yang masih berupa 
 - [ ] Hubungkan Git integration agar perubahan branch membuat deployment Preview otomatis.
 - [x] Siapkan contoh environment Development dan dokumentasikan variable server-only tanpa rahasia di repositori.
 - [ ] Isi dan verifikasi environment Preview serta Production di Vercel; URL backend dan kredensial client per lingkungan belum tersedia.
-- [ ] Tetapkan domain frontend, URL API backend, CORS, dan callback SSO/OAuth per lingkungan.
+- [x] Tetapkan model akses API melalui BFF server-side; CORS browser tetap ditutup selama API tidak diakses langsung lintas origin.
+- [ ] Tetapkan domain frontend, URL API backend, dan callback SSO/OAuth per lingkungan.
 - [x] Tambahkan konfigurasi Docker Compose PostgreSQL 17 dengan volume persisten dan port loopback.
 - [x] Jalankan PostgreSQL 17 dalam jaringan Docker terisolasi, verifikasi `pg_isready`, dan eksekusi runner migrasi; port host tidak dapat di-bind pada sandbox ini.
 - [x] Tetapkan runner migrasi transaksional serta skema awal pengguna, pengajuan verifikasi, penetapan peran, wilayah DIY, dan fasilitas kesehatan.

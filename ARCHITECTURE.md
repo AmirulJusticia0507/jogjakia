@@ -33,8 +33,10 @@ Frontend Next.js direncanakan berjalan sebagai PWA dan di-host di Vercel. Route 
 1. Pengguna memilih masuk dengan SSO ASN DIY. Browser diarahkan ke realm Keycloak `satriya` milik Pemprov DIY.
 2. Aplikasi menggunakan OIDC Authorization Code dengan PKCE. Login dan MFA/OTP ditangani halaman resmi SSO; JogjaKIA tidak menerima kata sandi atau secret OTP.
 3. Callback server menukar authorization code menjadi token di sisi server, lalu mengirim access token sebagai `X-User-Assertion` ke endpoint backend `/auth/exchange`.
-4. Backend/identity-service memvalidasi assertion dan mengeluarkan cookie sesi opaque `HttpOnly`. Token tidak dikirim ke JavaScript atau disimpan di browser storage.
-5. Klaim identitas yang diperlukan—seperti NIP—dipetakan menjadi akun `ASN_DIY`. Kelayakan penetapan peran diperiksa backend sesuai [AGENTS.md](AGENTS.md).
+4. Backend memvalidasi signature, issuer, expiry, serta audience/authorized party melalui metadata OIDC dan JWKS; profil dibaca dari endpoint UserInfo. Backend membuat sesi opaque 12 jam dan mengirim cookie `HttpOnly`; hanya hash sesi disimpan di PostgreSQL. Token tidak disimpan di browser.
+5. `sub`, nama, dan email UserInfo dipetakan ke akun `ASN_DIY`. Klaim NIP bersifat opsional sampai mapper atributnya dikonfirmasi pengelola SSO. Kelayakan penetapan peran diperiksa backend sesuai [AGENTS.md](AGENTS.md).
+
+Semua request browser menuju backend melewati BFF Next.js pada origin frontend. Karena browser tidak mengakses API backend lintas origin, CORS tidak dibuka; `BACKEND_URL` hanya konfigurasi server-side. Jika kelak klien browser mengakses API langsung, tentukan allowlist origin per lingkungan sebelum mengaktifkan CORS.
 
 Jalur ini memerlukan client SSO dengan Standard Flow dan PKCE aktif, callback URI yang didaftarkan untuk tiap lingkungan, serta endpoint backend `/auth/exchange` yang mengembalikan cookie `session`/`refresh_token`. Konfigurasi client yang tersedia pada helper lokal perlu dikonfirmasi dengan pengelola SSO sebelum Preview/Production.
 
