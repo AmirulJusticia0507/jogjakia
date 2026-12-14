@@ -57,7 +57,6 @@ CREATE TABLE users (
     verified_at TIMESTAMPTZ,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-    CHECK ((user_type = 'ASN_DIY' AND sso_subject IS NOT NULL) OR user_type = 'NON_ASN'),
     CHECK ((verification_status LIKE 'verified_%' AND verified_by IS NOT NULL AND verified_at IS NOT NULL)
         OR verification_status NOT LIKE 'verified_%')
 );

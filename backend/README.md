@@ -32,7 +32,7 @@ docker compose exec -T postgres pg_isready -U jogjakia -d jogjakia
 
 Untuk menjalankan API, gunakan `go run ./cmd/api`. Tanpa `DATABASE_URL`, liveness tetap tersedia sedangkan readiness mengembalikan `503`. Dengan database dan OIDC discovery tersedia, `GET /readyz` mengembalikan `200`.
 
-`POST /auth/exchange` memvalidasi signature, issuer, expiry, dan audience (`aud` memuat client ID atau `azp` sama dengan client ID) token ASN melalui OIDC discovery/JWKS, lalu mengambil `sub`, `name`, dan email lewat UserInfo. Klaim NIP bersifat opsional sampai mapper klaim dikonfirmasi pengelola SSO. Layanan mengeluarkan sesi opaque `HttpOnly`; hanya hash sesi yang disimpan. `/me`, `/auth/logout`, dan `/roles` memakai sesi tersebut. Pengguna non-ASN tetap memakai realm Keycloak JogjaKIA yang terpisah dan belum diprovisikan.
+`POST /auth/exchange` memvalidasi token ASN dan `POST /auth/exchange/non-asn` memvalidasi token issuer Keycloak yang dikonfigurasi secara terpisah. Keduanya memeriksa signature, issuer, expiry, audience/authorized party melalui OIDC discovery/JWKS serta kecocokan subject UserInfo. Akun non-ASN dibuat dengan status `unverified`. Sesi opaque `HttpOnly` disimpan sebagai hash. `/me`, `/auth/logout`, dan `/roles` memakai sesi tersebut. Realm non-ASN belum diprovisikan.
 
 Penetapan peran tersedia melalui `POST /roles` dan layanan `internal/iam`. Aktor diambil dari sesi server, bukan body request. Layanan menolak cakupan yang tidak sesuai hierarki, memeriksa eligibility target, dan menyimpan assignment dalam transaksi.
 

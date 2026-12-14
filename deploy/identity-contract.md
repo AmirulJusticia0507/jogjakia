@@ -2,7 +2,7 @@
 
 Dokumen ini merangkum kontrak yang **sudah diimplementasikan** dan keputusan yang **belum ditetapkan**. Jangan menganggap bagian berstatus draf sebagai aturan final. Perubahan kontrak harus disepakati bersama pengelola SSO DIY, pemilik data kependudukan/DTSEN, pemilik domain verifikasi, dan pengelola penyimpanan dokumen.
 
-Status: draf per 14 Desember 2026. Realm non-ASN belum diprovisikan dan alur verifikasi belum tersedia di aplikasi.
+Status: draf per 14 Desember 2026. Jalur OIDC non-ASN kini tersedia secara konfigurabel, tetapi realm belum diprovisikan dan alur verifikasi belum tersedia.
 
 ## 1. SSO ASN DIY
 
@@ -44,6 +44,7 @@ Endpoint `/auth/exchange` hanya boleh dipanggil server BFF; route browser menola
 ### 2.1 Realm dan autentikasi
 
 - Gunakan realm Keycloak terpisah dari `satriya`. Template awal tersedia di [`deploy/keycloak/`](keycloak/README.md) dan belum diterapkan.
+- BFF menyediakan jalur PKCE melalui `/api/auth/login?provider=non-asn`; backend memakai issuer/client terpisah di `NON_ASN_SSO_REALM_URL` dan `NON_ASN_SSO_CLIENT_ID`. Token harus memenuhi `aud`/`azp` dan UserInfo memuat `sub` serta `name`. Akun hasil login dibuat sebagai `NON_ASN` dengan `verification_status=unverified`.
 - Client frontend disarankan public client dengan Authorization Code + PKCE `S256`, tanpa implicit flow dan tanpa direct access grant.
 - Registrasi mandiri, verifikasi email/telepon, dan kebijakan OTP belum ditetapkan. Generator OTP pada helper lokal tidak dipakai aplikasi.
 - Kebijakan kata sandi, MFA untuk verifikator, dan pemulihan akun harus ditetapkan sebelum realm diprovisikan.
@@ -105,8 +106,10 @@ Keputusan yang belum ditetapkan:
 - Login dan PKCE: [`frontend/src/app/api/auth/login/route.ts`](../frontend/src/app/api/auth/login/route.ts)
 - Callback dan pertukaran sesi: [`frontend/src/app/api/auth/callback/route.ts`](../frontend/src/app/api/auth/callback/route.ts)
 - Verifikasi assertion dan sesi: [`backend/internal/auth/`](../backend/internal/auth/)
-- Endpoint exchange, profil, peran, dan logout: [`backend/internal/api/handlers.go`](../backend/internal/api/handlers.go)
+- Endpoint exchange ASN/non-ASN, profil, peran, dan logout: [`backend/internal/api/handlers.go`](../backend/internal/api/handlers.go)
 - Skema pengguna, pengajuan, sesi, dan peran: [`backend/migrations/0001_identity_and_registry.sql`](../backend/migrations/0001_identity_and_registry.sql)
+- Pemisahan subject ASN dan Keycloak: [`backend/migrations/0002_auth_subject_by_user_type.sql`](../backend/migrations/0002_auth_subject_by_user_type.sql)
+- Pemilihan issuer login terpisah di BFF: [`frontend/src/app/api/auth/`](../frontend/src/app/api/auth/)
 
 ## 4. Keputusan terbuka
 

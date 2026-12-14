@@ -7,13 +7,15 @@ Realm non-ASN harus terpisah dari realm SSO ASN `satriya`. Jangan menambahkan wa
 ## Berkas
 
 - `jogjakia-realm.json` — contoh realm dan public client OIDC dengan Authorization Code + PKCE `S256`.
-- Placeholder `*.jogjakia.invalid` wajib diganti dengan domain Preview/Production yang telah disetujui. Domain `.invalid` tidak dapat dipakai untuk login.
+- Redirect URI template mengarah ke localhost, alias Preview branch `phase-1-infra`, dan alias Production Vercel yang saat ini terdaftar. Ganti bila alias/domain Vercel berubah sebelum realm diimpor.
 
 ## Sebelum import
 
+Client harus menyediakan klaim `sub` dan `name` di UserInfo; `email` opsional. Backend mencocokkan `aud` atau `azp` dengan client ID.
+
 1. Tetapkan domain frontend, URL backend, dan callback per lingkungan (lihat [`../environments.md`](../environments.md)).
 2. Siapkan Keycloak dengan TLS, database khusus, backup, dan secret admin di luar repositori.
-3. Ganti seluruh placeholder host pada `redirectUris`, `webOrigins`, dan `post.logout.redirect.uris`.
+3. Verifikasi host pada `redirectUris`, `webOrigins`, dan `post.logout.redirect.uris` terhadap domain resmi yang dipilih.
 4. Konfirmasi kebijakan registrasi, verifikasi email/telepon, MFA untuk verifikator, dan pemulihan akun.
 5. Pastikan client tidak mengaktifkan implicit flow atau direct access grant.
 
@@ -53,7 +55,7 @@ Alternatif: gunakan **Import realm** pada admin console Keycloak.
 ## Checklist
 
 - [ ] Domain dan callback per lingkungan disetujui.
-- [ ] Placeholder diganti.
+- [ ] Domain dan callback pada template diverifikasi terhadap domain yang disetujui.
 - [ ] TLS dan database persisten aktif.
 - [ ] Kebijakan registrasi/MFA ditetapkan.
 - [ ] Discovery OIDC dapat diakses.

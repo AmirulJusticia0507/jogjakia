@@ -3,7 +3,7 @@ import Link from "next/link";
 
 export const metadata: Metadata = {
   title: "Masuk",
-  description: "Masuk ke JogjaKIA melalui SSO ASN Pemerintah Daerah DIY.",
+  description: "Pilih jalur masuk ASN DIY atau akun JogjaKIA non-ASN.",
 };
 
 const messages: Record<string, string> = {
@@ -20,6 +20,12 @@ export default async function LoginPage({
   searchParams: Promise<{ error?: string }>;
 }) {
   const { error } = await searchParams;
+  const nonAsnLoginAvailable = Boolean(
+    process.env.NON_ASN_SSO_REALM_URL
+      && process.env.NON_ASN_SSO_CLIENT_ID
+      && process.env.NON_ASN_SSO_REDIRECT_URI
+      && process.env.BACKEND_URL,
+  );
 
   return (
     <main className="login-page">
@@ -36,17 +42,24 @@ export default async function LoginPage({
             <small>DAERAH ISTIMEWA YOGYAKARTA</small>
           </span>
         </Link>
-        <span className="section-kicker">AKSES TENAGA KESEHATAN & PENGELOLA</span>
+        <span className="section-kicker">AKSES LAYANAN JOGJAKIA</span>
         <h1 id="login-title">Masuk ke <em>JogjaKIA.</em></h1>
         <p className="login-description">
-          Gunakan akun SSO ASN Pemerintah Daerah DIY untuk membuka workspace layanan.
+          Pilih jalur akun sesuai status. ASN DIY memakai SSO pemerintah; pengguna non-ASN memakai akun JogjaKIA.
         </p>
         {error && messages[error] && <p className="login-error" role="alert">{messages[error]}</p>}
-        <a className="button button-primary login-button" href="/api/auth/login">
+        <a className="button button-primary login-button" href="/api/auth/login?provider=asn">
           Lanjutkan dengan SSO DIY <span aria-hidden="true">↗</span>
         </a>
+        {nonAsnLoginAvailable ? (
+          <a className="button button-primary login-button" href="/api/auth/login?provider=non-asn">
+            Lanjutkan dengan akun JogjaKIA <span aria-hidden="true">↗</span>
+          </a>
+        ) : (
+          <p className="login-privacy">Login pengguna non-ASN akan tersedia setelah realm Keycloak JogjaKIA diprovisikan.</p>
+        )}
         <p className="login-privacy">
-          Autentikasi dilakukan pada halaman resmi SSO. JogjaKIA tidak meminta atau menyimpan kata sandi maupun kode OTP.
+          SSO ASN dan Keycloak JogjaKIA adalah jalur autentikasi terpisah. JogjaKIA tidak meminta atau menyimpan kata sandi maupun OTP.
         </p>
         <Link className="login-back" href="/">Kembali ke beranda</Link>
       </section>

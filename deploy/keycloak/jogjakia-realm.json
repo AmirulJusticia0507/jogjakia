@@ -39,17 +39,17 @@
       "fullScopeAllowed": true,
       "redirectUris": [
         "http://localhost:3000/api/auth/callback",
-        "https://preview.jogjakia.invalid/api/auth/callback",
-        "https://kia.jogjakia.invalid/api/auth/callback"
+        "https://jogjakia-git-phase-1-infra-amirulputra0507-9703s-projects.vercel.app/api/auth/callback",
+        "https://jogjakia-amirulputra0507-9703s-projects.vercel.app/api/auth/callback"
       ],
       "webOrigins": [
         "http://localhost:3000",
-        "https://preview.jogjakia.invalid",
-        "https://kia.jogjakia.invalid"
+        "https://jogjakia-git-phase-1-infra-amirulputra0507-9703s-projects.vercel.app",
+        "https://jogjakia-amirulputra0507-9703s-projects.vercel.app"
       ],
       "attributes": {
         "pkce.code.challenge.method": "S256",
-        "post.logout.redirect.uris": "http://localhost:3000##https://preview.jogjakia.invalid##https://kia.jogjakia.invalid"
+        "post.logout.redirect.uris": "http://localhost:3000##https://jogjakia-git-phase-1-infra-amirulputra0507-9703s-projects.vercel.app##https://jogjakia-amirulputra0507-9703s-projects.vercel.app"
       }
     }
   ]

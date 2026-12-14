@@ -15,21 +15,31 @@ import (
 )
 
 type Handlers struct {
-	Pool     *pgxpool.Pool
-	Verifier *auth.OIDCVerifier
-	Now      func() time.Time
+	Pool           *pgxpool.Pool
+	ASNVerifier    *auth.OIDCVerifier
+	NonASNVerifier *auth.OIDCVerifier
+	Now            func() time.Time
 }
 
 func (h *Handlers) Register(mux *http.ServeMux) {
-	mux.HandleFunc("POST /auth/exchange", h.exchange)
+	mux.HandleFunc("POST /auth/exchange", h.exchangeASN)
+	mux.HandleFunc("POST /auth/exchange/non-asn", h.exchangeNonASN)
 	mux.Handle("GET /me", auth.SessionMiddleware(h.Pool, http.HandlerFunc(h.me)))
 	mux.Handle("POST /roles", auth.SessionMiddleware(h.Pool, http.HandlerFunc(h.assignRole)))
 	mux.Handle("POST /auth/logout", auth.SessionMiddleware(h.Pool, http.HandlerFunc(h.logout)))
 }
 
-func (h *Handlers) exchange(w http.ResponseWriter, r *http.Request) {
+func (h *Handlers) exchangeASN(w http.ResponseWriter, r *http.Request) {
+	h.exchange(w, r, h.ASNVerifier, "ASN_DIY")
+}
+
+func (h *Handlers) exchangeNonASN(w http.ResponseWriter, r *http.Request) {
+	h.exchange(w, r, h.NonASNVerifier, "NON_ASN")
+}
+
+func (h *Handlers) exchange(w http.ResponseWriter, r *http.Request, verifier *auth.OIDCVerifier, userType string) {
 	w.Header().Set("Cache-Control", "no-store")
-	if h.Pool == nil || h.Verifier == nil {
+	if h.Pool == nil || verifier == nil {
 		writeError(w, http.StatusServiceUnavailable, "authentication_unavailable")
 		return
 	}
@@ -39,7 +49,7 @@ func (h *Handlers) exchange(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	assertion := r.Header.Get("X-User-Assertion")
-	identity, err := h.Verifier.User(r.Context(), assertion)
+	identity, err := verifier.User(r.Context(), assertion)
 	if err != nil {
 		writeError(w, http.StatusUnauthorized, "invalid_assertion")
 		return
@@ -50,7 +60,9 @@ func (h *Handlers) exchange(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var userID string
-	err = h.Pool.QueryRow(r.Context(), `
+	var query string
+	if userType == "ASN_DIY" {
+		query = `
 		INSERT INTO users (user_type, sso_subject, sso_nip, full_name, email)
 		VALUES ('ASN_DIY', $1, NULLIF($2, ''), $3, NULLIF($4, ''))
 		ON CONFLICT (sso_subject) DO UPDATE SET
@@ -58,7 +70,19 @@ func (h *Handlers) exchange(w http.ResponseWriter, r *http.Request) {
 			email = COALESCE(EXCLUDED.email, users.email),
 			sso_nip = COALESCE(EXCLUDED.sso_nip, users.sso_nip),
 			updated_at = now()
-		RETURNING id::text`, identity.Subject, identity.NIP, fullName, strings.TrimSpace(identity.Email)).Scan(&userID)
+		RETURNING id::text`
+		err = h.Pool.QueryRow(r.Context(), query, identity.Subject, identity.NIP, fullName, strings.TrimSpace(identity.Email)).Scan(&userID)
+	} else {
+		query = `
+		INSERT INTO users (user_type, keycloak_subject, full_name, email)
+		VALUES ('NON_ASN', $1, $2, NULLIF($3, ''))
+		ON CONFLICT (keycloak_subject) DO UPDATE SET
+			full_name = EXCLUDED.full_name,
+			email = COALESCE(EXCLUDED.email, users.email),
+			updated_at = now()
+		RETURNING id::text`
+		err = h.Pool.QueryRow(r.Context(), query, identity.Subject, fullName, strings.TrimSpace(identity.Email)).Scan(&userID)
+	}
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "identity_persistence_failed")
 		return

@@ -5,6 +5,7 @@ export const runtime = "nodejs";
 
 const STATE_COOKIE = "jogjakia-oidc-state";
 const VERIFIER_COOKIE = "jogjakia-pkce-verifier";
+const PROVIDER_COOKIE = "jogjakia-oidc-provider";
 const SESSION_COOKIES = new Set(["session", "refresh_token"]);
 const MEDIA_TYPE = "application/vnd.api+json";
 
@@ -42,6 +43,18 @@ function matchesState(expected: string | undefined, received: string | null) {
 function clearFlowCookies(response: NextResponse) {
   response.cookies.set(STATE_COOKIE, "", { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: 0 });
   response.cookies.set(VERIFIER_COOKIE, "", { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: 0 });
+  response.cookies.set(PROVIDER_COOKIE, "", { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: 0 });
+}
+
+function getProviderConfig(provider: "asn" | "non-asn") {
+  const prefix = provider === "asn" ? "SSO" : "NON_ASN_SSO";
+  return {
+    issuer: (process.env[`${prefix}_REALM_URL`] ?? (provider === "asn" ? "https://sso.jogjaprov.go.id/realms/satriya" : "")).replace(/\/$/, ""),
+    clientId: process.env[`${prefix}_CLIENT_ID`] ?? (provider === "asn" ? "diy-gov" : ""),
+    clientSecret: process.env[`${prefix}_CLIENT_SECRET`],
+    redirectUri: process.env[`${prefix}_REDIRECT_URI`] ?? "",
+    exchangePath: provider === "asn" ? "/auth/exchange" : "/auth/exchange/non-asn",
+  };
 }
 
 function setBackendSessionCookies(response: NextResponse, setCookieLines: string[]) {
@@ -82,18 +95,19 @@ export async function GET(request: NextRequest) {
   const returnedState = searchParams.get("state");
   const expectedState = request.cookies.get(STATE_COOKIE)?.value;
   const verifier = request.cookies.get(VERIFIER_COOKIE)?.value;
+  const providerValue = request.cookies.get(PROVIDER_COOKIE)?.value;
+  const provider = providerValue === "non-asn" ? "non-asn" : providerValue === "asn" ? "asn" : undefined;
   const stateIsValid = matchesState(expectedState, returnedState);
-  if (!code || !stateIsValid || !verifier) {
+  if (!code || !stateIsValid || !verifier || !provider) {
     const response = NextResponse.redirect(new URL("/login?error=state", request.url));
     clearFlowCookies(response);
     return response;
   }
 
-  const issuer = (process.env.SSO_REALM_URL ?? "https://sso.jogjaprov.go.id/realms/satriya").replace(/\/$/, "");
-  const clientId = process.env.SSO_CLIENT_ID ?? "diy-gov";
-  const redirectUri = process.env.SSO_REDIRECT_URI ?? "";
+  const { issuer, clientId, clientSecret, redirectUri, exchangePath } = getProviderConfig(provider);
   const backendUrl = process.env.BACKEND_URL ?? "";
   if (!redirectUri || !backendUrl
+    || !issuer || !clientId
     || !isValidCallbackUri(redirectUri, new URL(request.url).origin)
     || !isSecureBackendUrl(backendUrl)) {
     const response = NextResponse.redirect(new URL("/login?error=config", request.url));
@@ -109,7 +123,7 @@ export async function GET(request: NextRequest) {
       redirect_uri: redirectUri,
       code_verifier: verifier,
     });
-    if (process.env.SSO_CLIENT_SECRET) tokenBody.set("client_secret", process.env.SSO_CLIENT_SECRET);
+    if (clientSecret) tokenBody.set("client_secret", clientSecret);
 
     const tokenResponse = await fetch(`${issuer}/protocol/openid-connect/token`, {
       method: "POST",
@@ -122,7 +136,7 @@ export async function GET(request: NextRequest) {
     const tokens: { access_token?: string } = await tokenResponse.json();
     if (!tokens.access_token) throw new Error("missing_access_token");
 
-    const sessionResponse = await fetch(`${backendUrl.replace(/\/$/, "")}/auth/exchange`, {
+    const sessionResponse = await fetch(`${backendUrl.replace(/\/$/, "")}${exchangePath}`, {
       method: "POST",
       headers: {
         Accept: MEDIA_TYPE,

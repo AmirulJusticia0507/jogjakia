@@ -23,6 +23,10 @@ Status: draf teknis per 14 Desember 2026. Dokumen ini bukan bukti bahwa domain, 
 | `SSO_CLIENT_ID` | `diy-gov` | TBD | TBD | Client dapat berbeda per lingkungan. |
 | `SSO_CLIENT_SECRET` | kosong untuk client public | secret Vercel | secret Vercel | Isi hanya bila client confidential. |
 | `SSO_REDIRECT_URI` | `http://localhost:3000/api/auth/callback` | `https://<branch-alias>/api/auth/callback` | `https://<domain>/api/auth/callback` | Harus terdaftar persis pada client SSO. |
+| `NON_ASN_SSO_REALM_URL` | TBD | TBD | TBD | Issuer Keycloak JogjaKIA terpisah; kosong sampai realm diprovisikan. |
+| `NON_ASN_SSO_CLIENT_ID` | `jogjakia-web` setelah import | sama | sama | Harus cocok dengan public client pada realm. |
+| `NON_ASN_SSO_CLIENT_SECRET` | kosong untuk public client | kosong | kosong | Tidak dipakai pada template Keycloak public client. |
+| `NON_ASN_SSO_REDIRECT_URI` | `http://localhost:3000/api/auth/callback` | `https://<branch-alias>/api/auth/callback` | `https://<domain>/api/auth/callback` | Wajib cocok dengan redirect URI pada client Keycloak. |
 
 ### Backend Go
 
@@ -32,6 +36,8 @@ Status: draf teknis per 14 Desember 2026. Dokumen ini bukan bukti bahwa domain, 
 | `PORT` | `8080` | TBD | TBD | Port internal layanan. |
 | `SSO_REALM_URL` | realm `satriya` | sama | sama | Dipakai untuk discovery dan verifikasi assertion. |
 | `SSO_CLIENT_ID` | `diy-gov` | TBD | TBD | Harus sama dengan audience token yang diterima. |
+| `NON_ASN_SSO_REALM_URL` | kosong sampai Keycloak aktif | TBD | TBD | Issuer harus sama dengan frontend. |
+| `NON_ASN_SSO_CLIENT_ID` | kosong sampai Keycloak aktif | TBD | TBD | Validasi `aud`/`azp` issuer non-ASN. |
 | `COOKIE_SECURE` | `false` | `true` | `true` | Jangan matikan di lingkungan HTTPS. |
 
 ### Database lokal

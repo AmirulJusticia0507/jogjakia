@@ -21,7 +21,7 @@ func main() {
 	}
 
 	var pool *pgxpool.Pool
-	var verifier *auth.OIDCVerifier
+	var asnVerifier, nonASNVerifier *auth.OIDCVerifier
 	if databaseURL := os.Getenv("DATABASE_URL"); databaseURL != "" {
 		var err error
 		pool, err = pgxpool.New(context.Background(), databaseURL)
@@ -38,10 +38,20 @@ func main() {
 			clientID = "diy-gov"
 		}
 		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
-		verifier, err = auth.NewOIDCVerifier(ctx, issuer, clientID)
+		asnVerifier, err = auth.NewOIDCVerifier(ctx, issuer, clientID)
 		cancel()
 		if err != nil {
 			log.Printf("SSO verifier unavailable; authentication endpoints disabled: %v", err)
+		}
+		nonASNRealm := os.Getenv("NON_ASN_SSO_REALM_URL")
+		nonASNClientID := os.Getenv("NON_ASN_SSO_CLIENT_ID")
+		if nonASNRealm != "" && nonASNClientID != "" {
+			ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+			nonASNVerifier, err = auth.NewOIDCVerifier(ctx, nonASNRealm, nonASNClientID)
+			cancel()
+			if err != nil {
+				log.Printf("non-ASN OIDC verifier unavailable; non-ASN login disabled: %v", err)
+			}
 		}
 	}
 
@@ -54,7 +64,7 @@ func main() {
 			writeJSON(w, http.StatusServiceUnavailable, `{"status":"not_ready","reason":"database_not_configured"}`)
 			return
 		}
-		if verifier == nil {
+		if asnVerifier == nil {
 			writeJSON(w, http.StatusServiceUnavailable, `{"status":"not_ready","reason":"identity_provider_unavailable"}`)
 			return
 		}
@@ -66,7 +76,7 @@ func main() {
 		}
 		writeJSON(w, http.StatusOK, `{"status":"ready"}`)
 	})
-	(&api.Handlers{Pool: pool, Verifier: verifier}).Register(mux)
+	(&api.Handlers{Pool: pool, ASNVerifier: asnVerifier, NonASNVerifier: nonASNVerifier}).Register(mux)
 
 	server := &http.Server{
 		Addr:              ":" + port,
