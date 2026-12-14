@@ -11,6 +11,7 @@ import (
 
 	"github.com/AmirulJusticia0507/jogjakia/backend/internal/auth"
 	"github.com/AmirulJusticia0507/jogjakia/backend/internal/iam"
+	"github.com/AmirulJusticia0507/jogjakia/backend/internal/verification"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -18,6 +19,7 @@ type Handlers struct {
 	Pool           *pgxpool.Pool
 	ASNVerifier    *auth.OIDCVerifier
 	NonASNVerifier *auth.OIDCVerifier
+	Verification   *verification.Service
 	Now            func() time.Time
 }
 
@@ -27,6 +29,11 @@ func (h *Handlers) Register(mux *http.ServeMux) {
 	mux.Handle("GET /me", auth.SessionMiddleware(h.Pool, http.HandlerFunc(h.me)))
 	mux.Handle("POST /roles", auth.SessionMiddleware(h.Pool, http.HandlerFunc(h.assignRole)))
 	mux.Handle("POST /auth/logout", auth.SessionMiddleware(h.Pool, http.HandlerFunc(h.logout)))
+	mux.Handle("POST /verification/submissions", auth.SessionMiddleware(h.Pool, http.HandlerFunc(h.submitVerification)))
+	mux.Handle("GET /verification/submissions/me", auth.SessionMiddleware(h.Pool, http.HandlerFunc(h.latestVerification)))
+	mux.Handle("GET /verification/submissions", auth.SessionMiddleware(h.Pool, http.HandlerFunc(h.listVerifications)))
+	mux.Handle("GET /verification/submissions/{id}/ktp", auth.SessionMiddleware(h.Pool, http.HandlerFunc(h.verificationDocument)))
+	mux.Handle("POST /verification/submissions/{id}/review", auth.SessionMiddleware(h.Pool, http.HandlerFunc(h.reviewVerification)))
 }
 
 func (h *Handlers) exchangeASN(w http.ResponseWriter, r *http.Request) {
