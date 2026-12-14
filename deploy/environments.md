@@ -49,14 +49,15 @@ Status: draf teknis per 14 Desember 2026. Dokumen ini bukan bukti bahwa domain, 
 | Lingkungan | Origin frontend | Callback SSO | Status |
 | --- | --- | --- | --- |
 | Development | `http://localhost:3000` | `http://localhost:3000/api/auth/callback` | Dapat dipakai lokal. |
-| Preview | alias branch stabil | `https://<branch-alias>/api/auth/callback` | TBD; harus didaftarkan pengelola SSO. |
-| Production | TBD | `https://<domain>/api/auth/callback` | TBD; menunggu penetapan domain resmi. |
+| Preview | `https://jogjakia-git-phase-1-infra-amirulputra0507-9703s-projects.vercel.app` | origin yang sama + `/api/auth/callback` | Alias branch sudah aktif dan deployment Preview berstatus READY; pendaftaran callback di SSO belum dilakukan. |
+| Production | `https://jogjakia-git-main-amirulputra0507-9703s-projects.vercel.app` (alias Vercel sementara) | origin yang sama + `/api/auth/callback` | Domain resmi TBD; alias Vercel bukan domain final. |
 
 Ketentuan:
 
 - Callback harus memakai HTTPS di Preview dan Production.
-- Origin pada `SSO_REDIRECT_URI` harus sama dengan origin request yang sedang melayani callback.
+- Origin pada `SSO_REDIRECT_URI` harus sama dengan origin request yang sedang melayani callback. Mulai login dari alias branch, bukan dari URL deployment acak.
 - Bila memakai alias branch Vercel, gunakan alias yang tidak berubah saat commit baru dibuat, bukan URL deployment acak.
+- Alias branch hanya stabil selama branch dipertahankan. Jangan menghapus branch Preview sebelum callback pengganti terdaftar dan diuji.
 - Perubahan domain atau callback memerlukan pembaruan client SSO dan redeploy.
 
 ## 4. CORS dan akses backend

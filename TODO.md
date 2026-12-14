@@ -22,7 +22,7 @@ Daftar ini mengurutkan pekerjaan berdasarkan dependensi. Item yang masih berupa 
 ## Status eksekusi dan blocker
 
 - Kerangka monorepo, aplikasi Next.js, login OIDC ASN berbasis PKCE, BFF sesi, manifest PWA, ikon, dan fallback offline statis sudah tersedia di workspace.
-- Proyek Vercel `jogjakia` memakai Root Directory `frontend/` dan sudah terhubung ke GitHub. Push commit terbaru ke `main` memicu deployment Production otomatis berstatus READY; Preview otomatis untuk branch kerja juga aktif.
+- Proyek Vercel `jogjakia` memakai Root Directory `frontend/` dan sudah terhubung ke GitHub. Push commit terbaru ke `main` memicu deployment Production otomatis berstatus READY; Preview otomatis untuk branch kerja juga aktif. Push ke `phase-1-infra` menghasilkan Preview READY dengan alias `https://jogjakia-git-phase-1-infra-amirulputra0507-9703s-projects.vercel.app`.
 - Vercel belum memiliki environment variables (`vercel env ls` mengembalikan daftar kosong). Domain Vercel tersedia, tetapi backend URL dan callback SSO belum dikonfigurasi; login ASN belum dapat selesai. Matriks yang perlu diisi tersedia di [deploy/environments.md](deploy/environments.md).
 - Helper lokal mendokumentasikan realm SSO ASN `satriya`, client `diy-gov`, dan pertukaran sesi melalui `/auth/exchange`. Standard Flow/PKCE serta callback URI harus dikonfirmasi dengan pengelola SSO.
 - Backend Go kini menyediakan `/healthz`, `/readyz`, OIDC token exchange ASN, sesi opaque, `/me`, logout, dan endpoint RBAC. Exchange memvalidasi signature, issuer, expiry, serta audience/authorized party dan UserInfo. Login tetap perlu diuji pada client SSO yang telah mengaktifkan Standard Flow/PKCE serta mengizinkan callback lingkungan.
