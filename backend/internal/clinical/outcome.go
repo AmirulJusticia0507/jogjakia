@@ -100,7 +100,7 @@ func RecordPregnancyOutcome(ctx context.Context, pool *pgxpool.Pool, actorID, fa
 		return response, ErrInvalidInput
 	}
 	if outcome.TypeCode == "persalinan" && *outcome.MotherAlive {
-		response.PNCEpisodeID, err = insertEpisode(ctx, tx, actorID, motherPatientID, facilityID, "PNC", outcome.OccurredAt)
+		response.PNCEpisodeID, err = insertEpisode(ctx, tx, actorID, motherPatientID, facilityID, ancEpisodeID, "PNC", outcome.OccurredAt)
 		if err != nil {
 			return response, err
 		}
@@ -124,7 +124,7 @@ func RecordPregnancyOutcome(ctx context.Context, pool *pgxpool.Pool, actorID, fa
 			if err != nil {
 				return response, err
 			}
-			neonatalID, err := insertEpisode(ctx, tx, actorID, babyID, facilityID, "NEONATAL", outcome.OccurredAt)
+			neonatalID, err := insertEpisode(ctx, tx, actorID, babyID, facilityID, ancEpisodeID, "NEONATAL", outcome.OccurredAt)
 			if err != nil {
 				return response, err
 			}
@@ -137,15 +137,15 @@ func RecordPregnancyOutcome(ctx context.Context, pool *pgxpool.Pool, actorID, fa
 	return response, nil
 }
 
-func insertEpisode(ctx context.Context, tx pgx.Tx, actorID, patientID, facilityID, typeCode string, start time.Time) (string, error) {
+func insertEpisode(ctx context.Context, tx pgx.Tx, actorID, patientID, facilityID, parentEpisodeID, typeCode string, start time.Time) (string, error) {
 	var id string
 	err := tx.QueryRow(ctx, `
 		INSERT INTO episode_of_care (
 			patient_id, type_code, status, managing_organization_id, period_start,
-			created_by_user_id, updated_by_user_id
+			part_of_id, created_by_user_id, updated_by_user_id
 		)
-		VALUES ($1::uuid, $2, 'active', $3::uuid, $4::date, $5::uuid, $5::uuid)
-		RETURNING id::text`, patientID, typeCode, facilityID, start.Format("2006-01-02"), actorID).Scan(&id)
+		VALUES ($1::uuid, $2, 'active', $3::uuid, $4::date, $5::uuid, $6::uuid, $6::uuid)
+		RETURNING id::text`, patientID, typeCode, facilityID, start.Format("2006-01-02"), parentEpisodeID, actorID).Scan(&id)
 	if err != nil {
 		return "", fmt.Errorf("create %s episode: %w", typeCode, err)
 	}

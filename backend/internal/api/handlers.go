@@ -31,6 +31,9 @@ func (h *Handlers) Register(mux *http.ServeMux) {
 	mux.Handle("POST /clinical/episodes", auth.SessionMiddleware(h.Pool, http.HandlerFunc(h.createInitialEpisode)))
 	mux.Handle("POST /clinical/episodes/{episodeID}/outcomes", auth.SessionMiddleware(h.Pool, http.HandlerFunc(h.recordPregnancyOutcome)))
 	mux.Handle("POST /clinical/episodes/{episodeID}/deaths", auth.SessionMiddleware(h.Pool, http.HandlerFunc(h.recordEpisodeDeath)))
+	mux.Handle("POST /clinical/episodes/{episodeID}/encounters", auth.SessionMiddleware(h.Pool, http.HandlerFunc(h.recordClinicalVisit)))
+	mux.Handle("POST /clinical/episodes/{episodeID}/catin-screening", auth.SessionMiddleware(h.Pool, http.HandlerFunc(h.recordCatinScreening)))
+	mux.Handle("POST /clinical/episodes/{episodeID}/immunizations/td", auth.SessionMiddleware(h.Pool, http.HandlerFunc(h.recordCatinTd)))
 	mux.Handle("POST /auth/logout", auth.SessionMiddleware(h.Pool, http.HandlerFunc(h.logout)))
 }
 
@@ -126,6 +129,126 @@ func (h *Handlers) recordEpisodeDeath(w http.ResponseWriter, r *http.Request) {
 		writeClinicalDatabaseError(w, err, "death_event_failed", "death_event_conflict")
 	default:
 		w.WriteHeader(http.StatusNoContent)
+	}
+}
+
+func (h *Handlers) recordClinicalVisit(w http.ResponseWriter, r *http.Request) {
+	actorID, ok := auth.UserID(r.Context())
+	if !ok {
+		writeError(w, http.StatusUnauthorized, "unauthorized")
+		return
+	}
+	var input struct {
+		FacilityID string `json:"facility_id"`
+		OccurredAt string `json:"occurred_at"`
+		ClassCode  string `json:"class_code"`
+		ReasonText string `json:"reason_text"`
+		Note       string `json:"note"`
+	}
+	if err := decodeJSON(w, r, &input); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid_request")
+		return
+	}
+	occurredAt, err := time.Parse(time.RFC3339, input.OccurredAt)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "invalid_occurred_at")
+		return
+	}
+	result, err := clinical.RecordVisit(r.Context(), h.Pool, clinical.VisitInput{
+		FacilityID: input.FacilityID, EpisodeID: r.PathValue("episodeID"), ActorID: actorID,
+		OccurredAt: occurredAt, ClassCode: input.ClassCode, ReasonText: input.ReasonText, Note: input.Note,
+	})
+	switch {
+	case errors.Is(err, clinical.ErrInvalidInput):
+		writeError(w, http.StatusBadRequest, "invalid_clinical_visit")
+	case errors.Is(err, clinical.ErrForbidden):
+		writeError(w, http.StatusForbidden, "clinical_facility_assignment_required")
+	case err != nil:
+		writeClinicalDatabaseError(w, err, "clinical_visit_failed", "clinical_visit_conflict")
+	default:
+		writeJSON(w, http.StatusCreated, result)
+	}
+}
+
+func (h *Handlers) recordCatinScreening(w http.ResponseWriter, r *http.Request) {
+	actorID, ok := auth.UserID(r.Context())
+	if !ok {
+		writeError(w, http.StatusUnauthorized, "unauthorized")
+		return
+	}
+	var input struct {
+		FacilityID    string `json:"facility_id"`
+		ScreenedAt    string `json:"screened_at"`
+		TetanusStatus string `json:"tetanus_status"`
+	}
+	if err := decodeJSON(w, r, &input); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid_request")
+		return
+	}
+	screenedAt, err := time.Parse(time.RFC3339, input.ScreenedAt)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "invalid_screened_at")
+		return
+	}
+	result, err := clinical.RecordCatinScreening(r.Context(), h.Pool, actorID, input.FacilityID, r.PathValue("episodeID"), screenedAt, input.TetanusStatus)
+	switch {
+	case errors.Is(err, clinical.ErrInvalidInput):
+		writeError(w, http.StatusBadRequest, "invalid_catin_screening")
+	case errors.Is(err, clinical.ErrForbidden):
+		writeError(w, http.StatusForbidden, "clinical_facility_assignment_required")
+	case err != nil:
+		writeClinicalDatabaseError(w, err, "catin_screening_failed", "catin_screening_conflict")
+	default:
+		writeJSON(w, http.StatusCreated, result)
+	}
+}
+
+func (h *Handlers) recordCatinTd(w http.ResponseWriter, r *http.Request) {
+	actorID, ok := auth.UserID(r.Context())
+	if !ok {
+		writeError(w, http.StatusUnauthorized, "unauthorized")
+		return
+	}
+	var input struct {
+		FacilityID     string `json:"facility_id"`
+		VaccineCode    string `json:"vaccine_code"`
+		DoseNumber     int    `json:"dose_number"`
+		OccurredAt     string `json:"occurred_at"`
+		LotNumber      string `json:"lot_number"`
+		ExpirationDate string `json:"expiration_date"`
+	}
+	if err := decodeJSON(w, r, &input); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid_request")
+		return
+	}
+	occurredAt, err := time.Parse(time.RFC3339, input.OccurredAt)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "invalid_occurred_at")
+		return
+	}
+	var expirationDate *time.Time
+	if input.ExpirationDate != "" {
+		parsed, parseErr := time.Parse("2006-01-02", input.ExpirationDate)
+		if parseErr != nil {
+			writeError(w, http.StatusBadRequest, "invalid_expiration_date")
+			return
+		}
+		expirationDate = &parsed
+	}
+	result, err := clinical.RecordCatinTd(r.Context(), h.Pool, actorID, input.FacilityID, r.PathValue("episodeID"), input.VaccineCode, input.DoseNumber, occurredAt, input.LotNumber, expirationDate)
+	switch {
+	case errors.Is(err, clinical.ErrInvalidInput):
+		writeError(w, http.StatusBadRequest, "invalid_catin_td_dose")
+	case errors.Is(err, clinical.ErrForbidden):
+		writeError(w, http.StatusForbidden, "clinical_facility_assignment_required")
+	case errors.Is(err, clinical.ErrCatinScreeningRequired):
+		writeError(w, http.StatusConflict, "catin_tetanus_screening_required")
+	case errors.Is(err, clinical.ErrCatinTdComplete):
+		writeError(w, http.StatusConflict, "tetanus_status_complete")
+	case err != nil:
+		writeClinicalDatabaseError(w, err, "catin_td_failed", "catin_td_conflict")
+	default:
+		writeJSON(w, http.StatusCreated, result)
 	}
 }
 

@@ -7,6 +7,9 @@ Backend menggunakan Go 1.23 dan PostgreSQL 17. `GET /healthz` memeriksa proses A
 Endpoint berikut memerlukan sesi login dan assignment aktif `kia.nakes` pada `facility_id` yang dikirim. Kode kunjungan K/KF/KN tidak diterima dari request.
 
 - `POST /clinical/episodes` membuat episode `CATIN` atau `ANC`; untuk ANC, `start_date` adalah HPHT dan respons berisi estimasi HPL 280 hari kemudian.
+- `POST /clinical/episodes/{episodeID}/encounters` mencatat kunjungan episode. Backend menentukan K1–K6 dari trimester dan urutan kunjungan; K7/K8 hanya untuk kunjungan trimester 3 tambahan dengan `reason_text`. Untuk episode PNC/Neonatal, KF/KN ditentukan dari waktu lahir dan waktu kunjungan. Request tidak menerima field kode kunjungan.
+- `POST /clinical/episodes/{episodeID}/catin-screening` menyimpan status tetanus Catin T0–T5 yang dinilai tenaga kesehatan.
+- `POST /clinical/episodes/{episodeID}/immunizations/td` mencatat pemberian Td aktual menggunakan salah satu KFA Td aktif pada master data. Endpoint memerlukan riwayat skrining tetanus, menerima nomor dosis yang dicatat tenaga kesehatan, serta menyimpan batch, tanggal kedaluwarsa, dan waktu pemberian. Ia tidak menghitung nomor dosis dari status T atau memberikan rekomendasi/jadwal dosis.
 - `POST /clinical/episodes/{episodeID}/outcomes` secara atomik mencatat persalinan/abortus/kematian maternal dan menutup ANC. Persalinan membuka PNC bila ibu hidup dan membuat subjek serta episode Neonatal bagi bayi lahir hidup. Lahir mati disimpan pada detail kejadian tanpa episode Neonatal.
 - `POST /clinical/episodes/{episodeID}/deaths` mencatat kematian pada episode PNC/Neonatal dan menutup episode tersebut dalam transaksi.
 
@@ -14,7 +17,9 @@ Scheduler backend memeriksa PNC/Neonatal saat startup dan tiap jam. PNC ditutup 
 
 Payload hasil kehamilan memakai `type_code=persalinan|abortus|kematian`. Untuk persalinan, tiap entri `births` harus berisi `birth_order` unik dan `outcome=live_birth|stillbirth`; data `infant` diwajibkan hanya untuk lahir hidup. `mother_alive` wajib diisi dan menentukan apakah episode PNC dibuka. Kematian bayi setelah lahir dicatat pada episode Neonatal aktif melalui endpoint `/deaths`.
 
-Kalkulasi KF/KN ada sebagai helper backend berdasarkan rentang draft di `SKILLS.md`, belum dipakai untuk Encounter karena endpoint pencatatan kunjungan belum tersedia. Implementasi rentang menganggap batas waktu inklusif (KF/KN1 6–48 jam; KF2/KN2 72 jam–7 hari; KF3/KN3 8–28 hari; KF4 29–42 hari) dan membiarkan celah tanpa kode. Interpretasi kalender/jam dan batas ini harus disahkan pemilik klinis. K1–K8, skrining Catin/Td, dan rekonsiliasi NIK bayi belum diimplementasikan.
+Kalkulasi KF/KN sekarang dipakai saat pencatatan Encounter: KF1 minimal 6 dan maksimal 48 jam; KF2–KF4 dan KN2–KN3 memakai umur hari pada zona `Asia/Jakarta`; KN1 6–48 jam. Kunjungan berulang pada periode yang sama tidak mendapat kode kedua. Batas tersebut bersumber dari pedoman Kemenkes yang ditautkan di `SKILLS.md`; perubahan kebijakan harus diperbarui di backend. Kamus skrining Catin lengkap, validasi jadwal K1–K6 oleh pemilik klinis, dan rekonsiliasi NIK bayi masih terbuka.
+
+Riwayat Catin dicatat melalui endpoint skrining dan Td di atas. Migrasi `0005_catin_tetanus.sql` menambahkan riwayat status tetanus, menghubungkan imunisasi ke episode, dan memasukkan tiga kode KFA Td dari katalog SATUSEHAT. Master data vaksin lainnya masih menunggu referensi resmi tervalidasi.
 
 Contoh request persalinan:
 

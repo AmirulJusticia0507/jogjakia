@@ -67,10 +67,13 @@ Daftar ini mengurutkan pekerjaan berdasarkan dependensi. Item yang masih berupa 
   - [ ] Padankan NIK/People-Service setelah verifikasi. API People-Service yang tersedia hanya lookup DTSEN per NIK dan tidak menyediakan kontrak rekonsiliasi klinis.
 - [ ] Implementasikan episode Catin, skrining pranikah, dan pencatatan imunisasi Td.
   - [x] Buat episode awal Catin melalui backend.
-  - [ ] Implementasikan kamus skrining dan pencatatan imunisasi Td setelah jadwal/dosis serta referensi KFA disahkan.
+  - [x] Catat riwayat status tetanus T0–T5 dan pemberian Td aktual dengan kode KFA; endpoint mensyaratkan skrining lebih dahulu dan tidak meresepkan jadwal dosis.
+  - [ ] Lengkapi kamus skrining pranikah (pemeriksaan klinis/laboratorium dan konseling) setelah definisi data serta akses privasi disepakati pemilik klinis.
+  - [ ] Validasi penggunaan status T dan urutan dosis individual bersama pemilik klinis sebelum dipakai operasional.
 - [ ] Implementasikan episode ANC, validasi HPHT, kalkulasi HPL, serta penentuan kunjungan K1–K8 di backend.
   - [x] Buat episode ANC dengan HPHT sebagai `period_start` dan hitung estimasi HPL = HPHT + 280 hari.
-  - [ ] Validasi koreksi HPHT dan hitung K1–K8 setelah aturan batas minggu, kunjungan terlambat, dan kunjungan berulang ditetapkan pemilik klinis.
+  - [x] Hitung K1–K6 backend dari HPHT, trimester, dan urutan kunjungan; kode K7/K8 hanya untuk tambahan trimester 3 dengan alasan. Endpoint encounter tidak menerima kode bebas dari frontend.
+  - [ ] Tetapkan koreksi HPHT, booking terlambat, kunjungan berulang, dan validasi dokter di K5 bersama pemilik klinis.
 - [ ] Tetapkan aturan kompatibilitas laporan K4/K6 historis. **Terblokir:** definisi laporan lama dan sumber data historis belum tersedia.
 - [x] Implementasikan transisi hasil kehamilan secara atomik: catat persalinan/abortus/kematian maternal dan tutup ANC; persalinan membuat PNC bila ibu hidup; bayi lahir hidup mendapat subjek dan episode Neonatal; lahir mati dicatat tanpa episode Neonatal. Kematian berikutnya menutup episode PNC/Neonatal aktif.
 - [ ] Tetapkan alur transisi saat pasien berpindah fasilitas dan validasi hasil bersama pemilik klinis.

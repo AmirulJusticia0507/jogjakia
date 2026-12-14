@@ -17,26 +17,34 @@ func PostpartumVisitCode(episodeType string, birthAt, visitAt time.Time) (string
 		return "", ErrNoVisitCode
 	}
 	elapsed := visitAt.Sub(birthAt)
-	if elapsed < 6*time.Hour {
-		return "", ErrNoVisitCode
-	}
 	typeCode := strings.ToUpper(strings.TrimSpace(episodeType))
+	dayAge := int(localCalendarDay(visitAt).Sub(localCalendarDay(birthAt)).Hours() / 24)
 	switch typeCode {
 	case "PNC":
-		return intervalCode(elapsed, []time.Duration{48 * time.Hour, 7 * 24 * time.Hour, 28 * 24 * time.Hour, 42 * 24 * time.Hour}, []string{"KF1", "KF2", "KF3", "KF4"})
+		switch {
+		case elapsed >= 6*time.Hour && elapsed <= 48*time.Hour && dayAge <= 2:
+			return "KF1", nil
+		case dayAge >= 3 && dayAge <= 7:
+			return "KF2", nil
+		case dayAge >= 8 && dayAge <= 28:
+			return "KF3", nil
+		case dayAge >= 29 && dayAge <= 42:
+			return "KF4", nil
+		default:
+			return "", ErrNoVisitCode
+		}
 	case "NEONATAL":
-		return intervalCode(elapsed, []time.Duration{48 * time.Hour, 7 * 24 * time.Hour, 28 * 24 * time.Hour}, []string{"KN1", "KN2", "KN3"})
+		switch {
+		case elapsed >= 6*time.Hour && elapsed <= 48*time.Hour:
+			return "KN1", nil
+		case dayAge >= 3 && dayAge <= 7:
+			return "KN2", nil
+		case dayAge >= 8 && dayAge <= 28:
+			return "KN3", nil
+		default:
+			return "", ErrNoVisitCode
+		}
 	default:
 		return "", ErrNoVisitCode
 	}
-}
-
-func intervalCode(elapsed time.Duration, ends []time.Duration, codes []string) (string, error) {
-	starts := []time.Duration{6 * time.Hour, 72 * time.Hour, 8 * 24 * time.Hour, 29 * 24 * time.Hour}
-	for i, end := range ends {
-		if elapsed >= starts[i] && elapsed <= end {
-			return codes[i], nil
-		}
-	}
-	return "", ErrNoVisitCode
 }
