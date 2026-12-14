@@ -33,9 +33,12 @@ Sistem membedakan kunjungan reguler dari kunjungan yang terikat episode. Siklus 
 ## Teknologi yang direncanakan
 
 - **Backend:** Go 1.23+, REST API, Clean Architecture, JWT, dan OAuth2/OIDC.
-- **Frontend:** Next.js App Router, TypeScript, Tailwind CSS, TanStack Query, dan Zod.
+- **Frontend:** Next.js App Router sebagai Progressive Web App (PWA), TypeScript, Tailwind CSS, TanStack Query, dan Zod.
 - **Database:** PostgreSQL 17, dengan JSONB untuk data ekstensi terstruktur dan tabel relasional untuk episode serta audit.
+- **Deployment frontend:** Vercel.
 - **Integrasi:** SSO DIY, DTSEN, People-Service, object storage, dan SATUSEHAT FHIR R4.
+
+Rancangan PWA mencakup manifest, ikon aplikasi, pengalaman instalasi, dan strategi cache yang aman untuk data kesehatan. Deployment Vercel mencakup konfigurasi environment per lingkungan serta domain dan callback autentikasi. Rincian operasional ada di [arsitektur sistem](ARCHITECTURE.md#5-pwa-dan-deployment-vercel).
 
 ## Struktur repositori
 

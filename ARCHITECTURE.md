@@ -23,6 +23,8 @@ Backend dirancang sebagai **modular monolith** agar perubahan yang terkait dalam
 
 Worker outbox mengirimkan resource ke SATUSEHAT secara asinkron. Status pengiriman dan percobaan ulang disimpan agar kegagalan integrasi tidak membatalkan pencatatan klinis lokal.
 
+Frontend Next.js direncanakan berjalan sebagai PWA dan di-host di Vercel. Backend Go, PostgreSQL, penyimpanan dokumen, dan worker integrasi merupakan layanan terpisah.
+
 ## 2. Autentikasi dan verifikasi
 
 ### ASN Pemerintah DIY
@@ -88,3 +90,21 @@ Scheduler meninjau episode yang melewati batas masa layanan dan menutup episode 
 ## 5. Catatan implementasi
 
 Struktur ini adalah rancangan, bukan bukti bahwa seluruh integrasi atau aturan telah tersedia. Kontrak API, sumber data, pengelolaan persetujuan, retensi dokumen, dan pemetaan FHIR perlu ditetapkan sebelum modul terkait dibangun.
+
+## 6. PWA dan deployment Vercel
+
+### PWA
+
+- Sediakan Web App Manifest dengan nama aplikasi, ikon, warna tema, dan mode tampilan yang sesuai identitas JogjaKIA.
+- Pastikan halaman inti responsif dan mendukung instalasi pada browser/perangkat yang kompatibel.
+- Gunakan service worker dan cache hanya untuk aset statis serta shell aplikasi yang aman.
+- Jangan menyimpan respons API, rekam medis, token autentikasi, atau data identitas sensitif di cache offline secara default. Dukungan offline untuk pencatatan klinis memerlukan desain sinkronisasi, enkripsi, kontrol akses, dan resolusi konflik yang ditetapkan terlebih dahulu.
+- Sajikan aplikasi dan API melalui HTTPS. Tentukan kebijakan pembaruan service worker agar pengguna mendapat versi baru tanpa mengganggu alur klinis.
+
+### Vercel
+
+- Hubungkan aplikasi Next.js ke proyek Vercel dan deploy melalui branch/lingkungan yang ditetapkan.
+- Pisahkan konfigurasi Development, Preview, dan Production. Simpan rahasia hanya sebagai environment variables Vercel dan jangan menaruhnya di repositori atau bundle browser.
+- Atur domain, URL API backend, CORS, serta callback SSO/OAuth untuk setiap lingkungan.
+- Backend Go, PostgreSQL, penyimpanan dokumen identitas, dan worker integrasi SATUSEHAT tetap membutuhkan hosting/layanan tersendiri yang dapat diakses secara aman.
+- Sebelum produksi, validasi lokasi pemrosesan dan penyimpanan data, akses log, pengelolaan rahasia, backup, serta kebutuhan kepatuhan organisasi.

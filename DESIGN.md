@@ -38,6 +38,18 @@ Semua timestamp disimpan sebagai `TIMESTAMPTZ` dalam UTC dan ditampilkan dalam z
 
 ## 3. Rancangan antarmuka
 
+### Arah visual
+
+- Bangun identitas produk yang terasa berasal dari Daerah Istimewa Yogyakarta melalui palet terinspirasi warna dan lanskap/budaya DIY, dengan aksen lokal yang halus dan kontemporer.
+- Gunakan pola antarmuka layanan kesehatan modern: bersih, tenang, profesional, aksesibel, dan mudah dibaca dalam penggunaan sehari-hari di fasilitas kesehatan.
+- Rancang antarmuka sebagai PWA yang responsif, dapat dipasang pada perangkat yang kompatibel, dan nyaman digunakan pada layar ponsel maupun desktop.
+- Perlakukan PWA sebagai pengalaman akses aplikasi; jangan menganggap data klinis tersedia offline. Cache offline untuk data kesehatan hanya boleh dirancang setelah keamanan sinkronisasi dan penyimpanan disetujui.
+- Buat sistem desain bersama untuk portal warga, workspace tenaga kesehatan, dan dashboard pengelola; gunakan tipografi, jarak, komponen, warna status, dan ikon secara konsisten.
+- Prioritaskan hierarki informasi klinis, identitas pasien, status episode, timeline, dan tindakan utama. Jangan mengandalkan warna saja untuk menyampaikan status.
+- Gunakan ilustrasi dan motif lokal secara hemat agar tidak mengganggu pembacaan data atau meningkatkan beban visual.
+- Jangan menggunakan lambang resmi pemerintah, logo, atau aset berlisensi tanpa pedoman dan izin penggunaan yang sesuai. Validasi palet serta aset merek terhadap pedoman resmi DIY sebelum rilis.
+- Arah visual tidak menentukan atau mengubah aturan klinis, terminologi, maupun tingkat urgensi medis.
+
 ### Onboarding dan verifikasi
 
 - Untuk status `UNVERIFIED`, tampilkan alur pemeriksaan NIK/DTSEN, konfirmasi atau pengisian biodata, serta unggah dokumen dan nomor telepon.
