@@ -32,7 +32,33 @@ docker compose exec -T postgres pg_isready -U jogjakia -d jogjakia
 
 Untuk menjalankan API, gunakan `go run ./cmd/api`. Tanpa `DATABASE_URL`, liveness tetap tersedia sedangkan readiness mengembalikan `503`. Dengan database dan OIDC discovery tersedia, `GET /readyz` mengembalikan `200`.
 
-`POST /auth/exchange` memvalidasi token ASN dan `POST /auth/exchange/non-asn` memvalidasi token issuer Keycloak yang dikonfigurasi secara terpisah. Keduanya memeriksa signature, issuer, expiry, audience/authorized party melalui OIDC discovery/JWKS serta kecocokan subject UserInfo. Akun non-ASN dibuat dengan status `unverified`. Sesi opaque `HttpOnly` disimpan sebagai hash. `/me`, `/auth/logout`, dan `/roles` memakai sesi tersebut. Realm non-ASN belum diprovisikan.
+`POST /auth/exchange` memvalidasi token ASN dan `POST /auth/exchange/non-asn` memvalidasi token issuer Keycloak yang dikonfigurasi secara terpisah. Keduanya memeriksa signature, issuer, expiry, audience/authorized party melalui OIDC discovery/JWKS serta kecocokan subject UserInfo. Akun non-ASN dibuat dengan status `unverified`. Sesi opaque `HttpOnly` disimpan sebagai hash. `/me`, `/auth/logout`, dan `/roles` memakai sesi tersebut.
+
+## Alur verifikasi non-ASN
+
+Migrasi `0005_verification_workflow.sql` menambahkan kendala pengajuan, status hasil, keunikan NIK/pengajuan `pending`, dan tabel audit akses dokumen. Layanan tersedia di `internal/verification`:
+
+- `POST /verification/submissions` — pengguna non-ASN mengirim NIK, nama, telepon, dan dokumen KTP sebagai multipart (`ktp`). Hanya akun `NON_ASN` yang belum `pending`/terverifikasi yang diterima.
+- `GET /verification/submissions/me` — pengajuan terbaru milik pengguna.
+- `GET /verification/submissions?status=pending|approved|rejected` — antrean verifikator.
+- `GET /verification/submissions/{id}/ktp` — unduh dokumen; pemilik atau verifikator berwenang, setiap akses dicatat di `verification_document_access`.
+- `POST /verification/submissions/{id}/review` — keputusan `approved`/`rejected`. Saat menyetujui, verifikator mengirim `dtsen_registered` dan `diy_resident`; backend menurunkan salah satu dari empat `verified_*` dan tidak menerima kode status dari klien.
+
+Dokumen disimpan oleh `KTP_STORAGE_DIR` (default `var/ktp`) melalui penyimpanan lokal privat dengan kunci buatan server, batas 8 MB, dan tipe JPEG/PNG/PDF. Direktori ini tidak boleh berada di repositori. Penyimpanan objek, pemindaian malware, dan retensi produksi masih keputusan terbuka.
+
+Verifikator sementara dibatasi pada pemegang peran `kia.diy` tanpa cakupan wilayah/fasilitas. Pemetaan peran kabupaten/kota/fasilitas belum ditetapkan.
+
+## Keycloak lokal untuk non-ASN
+
+Profil Compose `keycloak` menjalankan Keycloak 26.5.7 dan mengimpor realm `jogjakia` dari `deploy/keycloak/`. Dari root repositori:
+
+```powershell
+$env:POSTGRES_PASSWORD = "change-me-for-local-development"
+$env:KEYCLOAK_ADMIN_PASSWORD = "change-me-for-local-keycloak"
+docker compose --profile keycloak up -d keycloak
+```
+
+Issuer lokal `http://localhost:8182/realms/jogjakia`, discovery tersedia, dan alur Authorization Code + PKCE sudah diuji. Jalankan API dengan `NON_ASN_SSO_REALM_URL` dan `NON_ASN_SSO_CLIENT_ID` agar `/auth/exchange/non-asn` aktif. Detail provisioning dan pembuatan pengguna uji ada di [`../deploy/keycloak/README.md`](../deploy/keycloak/README.md). Realm lokal bukan pengganti provisioning produksi.
 
 Penetapan peran tersedia melalui `POST /roles` dan layanan `internal/iam`. Aktor diambil dari sesi server, bukan body request. Layanan menolak cakupan yang tidak sesuai hierarki, memeriksa eligibility target, dan menyimpan assignment dalam transaksi.
 
