@@ -32,6 +32,7 @@ export default function Home() {
           <a href="#layanan">Layanan</a>
           <a href="#perjalanan">Perjalanan KIA</a>
           <a href="#tentang">Tentang JogjaKIA</a>
+          <a href="/dashboard">Dashboard klinis</a>
           <a href="/verifikator">Verifikator</a>
         </nav>
         <a className="login-link" href="/login">Masuk <span aria-hidden="true">↗</span></a>

@@ -85,11 +85,13 @@ Temuan API People-Service dan keputusan integrasi yang masih dibutuhkan dicatat 
 
 ## Fase 3 — Rekam klinis, imunisasi, dan integrasi
 
-- [ ] Implementasikan formulir ANC, PNC, dan Neonatal berdasarkan kamus data klinis yang disepakati.
-- [ ] Implementasikan pencatatan imunisasi menggunakan kode vaksin KFA.
-- [ ] Pastikan setiap catatan KIPI terhubung ke imunisasi yang valid.
-- [ ] Implementasikan outbox dan worker asinkron untuk integrasi SATUSEHAT FHIR R4.
+- [ ] Implementasikan formulir ANC, PNC, dan Neonatal berdasarkan kamus data klinis yang disepakati. API episode/kunjungan tersedia; formulir terstruktur menunggu kamus ANC/PNC/Neonatal yang disahkan pemilik klinis.
+- [x] Implementasikan pencatatan imunisasi menggunakan kode vaksin KFA pada API klinis; produk harus aktif dan ditandai `dipakai` pada master vaksin. Endpoint Catin Td tetap memakai alur skrining khusus.
+- [x] Pastikan setiap catatan KIPI terhubung ke imunisasi yang valid. API KIPI memvalidasi imunisasi, fasilitas, tenaga kesehatan, dan Encounter opsional; foreign key `immunization_id` diwajibkan database.
+- [ ] Implementasikan outbox dan worker asinkron untuk integrasi SATUSEHAT FHIR R4. Masih perlu kontrak profil/mapping resource dan konfigurasi client OAuth2 serta organisasi/fasilitas SATUSEHAT sebelum payload operasional dikirim.
 - [ ] Tetapkan indikator dan definisi dashboard untuk Dinas Kesehatan DIY serta kabupaten/kota.
+  - [x] Sediakan API ringkasan teragregasi dan dibatasi role/scope: episode menurut jenis/status, Encounter, imunisasi, dan laporan KIPI pada rentang tanggal.
+  - [ ] Sahkan definisi indikator, tampilan dashboard, dan kebutuhan pelaporan bersama pemilik program klinis.
 
 ## Fase 4 — PWA dan pengalaman pengguna
 
