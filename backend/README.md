@@ -2,6 +2,42 @@
 
 Backend menggunakan Go 1.23 dan PostgreSQL 17. `GET /healthz` memeriksa proses API; `GET /readyz` memeriksa koneksi PostgreSQL dan OIDC discovery.
 
+## API registry klinis awal
+
+Endpoint berikut memerlukan sesi login dan assignment aktif `kia.nakes` pada `facility_id` yang dikirim. Kode kunjungan K/KF/KN tidak diterima dari request.
+
+- `POST /clinical/episodes` membuat episode `CATIN` atau `ANC`; untuk ANC, `start_date` adalah HPHT dan respons berisi estimasi HPL 280 hari kemudian.
+- `POST /clinical/episodes/{episodeID}/outcomes` secara atomik mencatat persalinan/abortus/kematian maternal dan menutup ANC. Persalinan membuka PNC bila ibu hidup dan membuat subjek serta episode Neonatal bagi bayi lahir hidup. Lahir mati disimpan pada detail kejadian tanpa episode Neonatal.
+- `POST /clinical/episodes/{episodeID}/deaths` mencatat kematian pada episode PNC/Neonatal dan menutup episode tersebut dalam transaksi.
+
+Payload hasil kehamilan memakai `type_code=persalinan|abortus|kematian`. Untuk persalinan, tiap entri `births` harus berisi `birth_order` unik dan `outcome=live_birth|stillbirth`; data `infant` diwajibkan hanya untuk lahir hidup. `mother_alive` wajib diisi dan menentukan apakah episode PNC dibuka. Kematian bayi setelah lahir dicatat pada episode Neonatal aktif melalui endpoint `/deaths`.
+
+Kalkulasi KF/KN ada sebagai helper backend berdasarkan rentang draft di `SKILLS.md`, belum dipakai untuk Encounter karena endpoint pencatatan kunjungan belum tersedia. Implementasi rentang menganggap batas waktu inklusif (KF/KN1 6–48 jam; KF2/KN2 72 jam–7 hari; KF3/KN3 8–28 hari; KF4 29–42 hari) dan membiarkan celah tanpa kode. Interpretasi kalender/jam dan batas ini harus disahkan pemilik klinis. K1–K8, skrining Catin/Td, penutupan otomatis berdasarkan umur episode, dan rekonsiliasi NIK bayi belum diimplementasikan.
+
+Contoh request persalinan:
+
+```json
+{
+  "facility_id": "<uuid-faskes>",
+  "mother_patient_id": "<uuid-ibu>",
+  "outcome": {
+    "type_code": "persalinan",
+    "occurred_at": "2026-12-14T08:30:00+07:00",
+    "mother_alive": true,
+    "births": [
+      {
+        "outcome": "live_birth",
+        "birth_order": 1,
+        "infant": {"name": "Bayi 1", "gender": "unknown"}
+      },
+      {"outcome": "stillbirth", "birth_order": 2}
+    ]
+  }
+}
+```
+
+Contoh ini menunjukkan bentuk payload teknis, bukan panduan pengisian klinis.
+
 ## Migrasi lokal
 
 Jalankan PostgreSQL melalui `docker compose up -d postgres`, kemudian dari direktori `backend/` jalankan:
@@ -13,7 +49,7 @@ go run ./cmd/migrate
 
 Pilih `POSTGRES_PORT` loopback di luar rentang port yang dikecualikan Windows/Hyper-V. Pada mesin pengembangan ini `5432` dan `55432` tidak dapat di-bind, sedangkan `65432` dapat dipakai. Jika port host tetap tidak tersedia, jalankan PostgreSQL pada jaringan Docker terisolasi tanpa memetakan port host, lalu jalankan migrasi dari container pada jaringan yang sama.
 
-Runner menerapkan berkas SQL berurutan secara atomik dan mencatatnya di `schema_migrations`. Migrasi awal membuat registri wilayah DIY, fasilitas, pengguna, sesi, pengajuan verifikasi, dan penetapan peran. Data fasilitas belum di-seed karena memerlukan sumber resmi yang tervalidasi.
+Runner menerapkan berkas SQL berurutan secara atomik dan mencatatnya di `schema_migrations`. Migrasi awal membuat registri wilayah DIY, fasilitas, pengguna, sesi, pengajuan verifikasi, dan penetapan peran. Migrasi klinis menambah struktur resource KIA serta master data wilayah, posyandu, dusun, dan referensi vaksin. Data fasilitas, posyandu, dusun, desa/kelurahan, dan KFA vaksin belum di-seed karena memerlukan sumber resmi yang tervalidasi.
 
 Jangan mengubah berkas migrasi yang sudah pernah diterapkan pada suatu lingkungan; runner hanya mencatat nama berkas. Tambahkan migrasi baru bernomor urut untuk perubahan skema berikutnya. Untuk database lokal yang tidak lagi konsisten, hentikan container, hapus volume, lalu jalankan ulang migrasi:
 

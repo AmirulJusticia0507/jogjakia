@@ -10,7 +10,9 @@ import (
 	"time"
 
 	"github.com/AmirulJusticia0507/jogjakia/backend/internal/auth"
+	"github.com/AmirulJusticia0507/jogjakia/backend/internal/clinical"
 	"github.com/AmirulJusticia0507/jogjakia/backend/internal/iam"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -26,7 +28,127 @@ func (h *Handlers) Register(mux *http.ServeMux) {
 	mux.HandleFunc("POST /auth/exchange/non-asn", h.exchangeNonASN)
 	mux.Handle("GET /me", auth.SessionMiddleware(h.Pool, http.HandlerFunc(h.me)))
 	mux.Handle("POST /roles", auth.SessionMiddleware(h.Pool, http.HandlerFunc(h.assignRole)))
+	mux.Handle("POST /clinical/episodes", auth.SessionMiddleware(h.Pool, http.HandlerFunc(h.createInitialEpisode)))
+	mux.Handle("POST /clinical/episodes/{episodeID}/outcomes", auth.SessionMiddleware(h.Pool, http.HandlerFunc(h.recordPregnancyOutcome)))
+	mux.Handle("POST /clinical/episodes/{episodeID}/deaths", auth.SessionMiddleware(h.Pool, http.HandlerFunc(h.recordEpisodeDeath)))
 	mux.Handle("POST /auth/logout", auth.SessionMiddleware(h.Pool, http.HandlerFunc(h.logout)))
+}
+
+func (h *Handlers) createInitialEpisode(w http.ResponseWriter, r *http.Request) {
+	actorID, ok := auth.UserID(r.Context())
+	if !ok {
+		writeError(w, http.StatusUnauthorized, "unauthorized")
+		return
+	}
+	var input struct {
+		FacilityID string `json:"facility_id"`
+		PatientID  string `json:"patient_id"`
+		TypeCode   string `json:"type_code"`
+		StartDate  string `json:"start_date"`
+	}
+	if err := decodeJSON(w, r, &input); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid_request")
+		return
+	}
+	startDate, err := time.Parse("2006-01-02", input.StartDate)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "invalid_start_date")
+		return
+	}
+	id, err := clinical.CreateInitialEpisode(r.Context(), h.Pool, actorID, input.FacilityID, input.PatientID, input.TypeCode, startDate)
+	if err != nil {
+		writeClinicalResult(w, id, err)
+		return
+	}
+	response := map[string]string{"id": id}
+	if strings.EqualFold(strings.TrimSpace(input.TypeCode), "ANC") {
+		dueDate, _ := clinical.EstimatedDueDate(startDate)
+		response["estimated_due_date"] = dueDate.Format("2006-01-02")
+	}
+	writeJSON(w, http.StatusCreated, response)
+}
+
+func (h *Handlers) recordPregnancyOutcome(w http.ResponseWriter, r *http.Request) {
+	actorID, ok := auth.UserID(r.Context())
+	if !ok {
+		writeError(w, http.StatusUnauthorized, "unauthorized")
+		return
+	}
+	var input struct {
+		FacilityID      string                    `json:"facility_id"`
+		MotherPatientID string                    `json:"mother_patient_id"`
+		Outcome         clinical.PregnancyOutcome `json:"outcome"`
+	}
+	if err := decodeJSON(w, r, &input); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid_request")
+		return
+	}
+	result, err := clinical.RecordPregnancyOutcome(r.Context(), h.Pool, actorID, input.FacilityID, input.MotherPatientID, r.PathValue("episodeID"), input.Outcome)
+	switch {
+	case errors.Is(err, clinical.ErrInvalidInput):
+		writeError(w, http.StatusBadRequest, "invalid_pregnancy_outcome")
+	case errors.Is(err, clinical.ErrForbidden):
+		writeError(w, http.StatusForbidden, "clinical_facility_assignment_required")
+	case err != nil:
+		writeClinicalDatabaseError(w, err, "pregnancy_outcome_failed", "pregnancy_outcome_conflict")
+	default:
+		writeJSON(w, http.StatusCreated, result)
+	}
+}
+
+func (h *Handlers) recordEpisodeDeath(w http.ResponseWriter, r *http.Request) {
+	actorID, ok := auth.UserID(r.Context())
+	if !ok {
+		writeError(w, http.StatusUnauthorized, "unauthorized")
+		return
+	}
+	var input struct {
+		FacilityID       string `json:"facility_id"`
+		SubjectPatientID string `json:"subject_patient_id"`
+		OccurredAt       string `json:"occurred_at"`
+	}
+	if err := decodeJSON(w, r, &input); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid_request")
+		return
+	}
+	occurredAt, err := time.Parse(time.RFC3339, input.OccurredAt)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "invalid_occurred_at")
+		return
+	}
+	err = clinical.RecordEpisodeDeath(r.Context(), h.Pool, actorID, input.FacilityID, input.SubjectPatientID, r.PathValue("episodeID"), occurredAt)
+	switch {
+	case errors.Is(err, clinical.ErrInvalidInput):
+		writeError(w, http.StatusBadRequest, "invalid_death_event")
+	case errors.Is(err, clinical.ErrForbidden):
+		writeError(w, http.StatusForbidden, "clinical_facility_assignment_required")
+	case err != nil:
+		writeClinicalDatabaseError(w, err, "death_event_failed", "death_event_conflict")
+	default:
+		w.WriteHeader(http.StatusNoContent)
+	}
+}
+
+func writeClinicalResult(w http.ResponseWriter, id string, err error) {
+	switch {
+	case errors.Is(err, clinical.ErrInvalidInput):
+		writeError(w, http.StatusBadRequest, "invalid_request")
+	case errors.Is(err, clinical.ErrForbidden):
+		writeError(w, http.StatusForbidden, "clinical_facility_assignment_required")
+	case err != nil:
+		writeClinicalDatabaseError(w, err, "clinical_record_failed", "clinical_record_conflict")
+	default:
+		writeJSON(w, http.StatusCreated, map[string]string{"id": id})
+	}
+}
+
+func writeClinicalDatabaseError(w http.ResponseWriter, err error, failureCode, conflictCode string) {
+	var pgErr *pgconn.PgError
+	if errors.As(err, &pgErr) && (pgErr.Code == "23505" || pgErr.Code == "23503" || pgErr.Code == "23514") {
+		writeError(w, http.StatusConflict, conflictCode)
+		return
+	}
+	writeError(w, http.StatusInternalServerError, failureCode)
 }
 
 func (h *Handlers) exchangeASN(w http.ResponseWriter, r *http.Request) {
