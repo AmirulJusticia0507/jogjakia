@@ -2,6 +2,9 @@
   "name": "@jogjakia/web",
   "version": "0.1.0",
   "private": true,
+  "overrides": {
+    "postcss": "^8.5.35"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -10,6 +13,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "jogjakia": "file:..",
     "next": "^15.5.9",
     "react": "^19.1.1",
     "react-dom": "^19.1.1"

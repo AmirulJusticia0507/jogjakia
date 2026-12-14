@@ -2,6 +2,9 @@
   "name": "jogjakia",
   "private": true,
   "workspaces": ["frontend"],
+  "overrides": {
+    "postcss": "^8.5.35"
+  },
   "scripts": {
     "dev": "npm --prefix frontend run dev",
     "build": "npm --prefix frontend run build",
