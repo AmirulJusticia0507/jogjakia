@@ -63,6 +63,8 @@ go run ./cmd/sync-wilayah -file .\data\wilayah-indonesia.csv -source "Kemendagri
 
 Rute `GET /wilayah?filter[level]=desa&filter[induk_kode]=<kode-kecamatan>&page[number]=1&page[size]=10` menyediakan navigasi bertingkat berhalaman. Gunakan filter induk, bukan mengunduh seluruh desa ke browser.
 
+Form verifikasi mengirim `residence_village_code` opsional, yang harus merujuk kode desa/kelurahan aktif di master wilayah. Kode dan nama ditampilkan sebagai konteks kepada pemilik akun dan verifikator; data ini tidak menentukan hasil verifikasi. Tombol lokasi perangkat meminta izin browser dan mengirim koordinat sesaat ke layanan reverse-geocoding OpenStreetMap; koordinat tidak disimpan JogjaKIA. Pengguna bisa memilih semua tingkat wilayah secara manual jika izin ditolak atau saran peta tidak cocok.
+
 Contoh request persalinan:
 
 ```json

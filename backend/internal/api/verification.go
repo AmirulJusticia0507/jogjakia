@@ -48,11 +48,12 @@ func (h *Handlers) submitVerification(w http.ResponseWriter, r *http.Request) {
 	}
 
 	submission, err := h.Verification.Submit(r.Context(), verification.SubmitInput{
-		UserID:      userID,
-		NIK:         r.FormValue("nik"),
-		FullName:    r.FormValue("full_name"),
-		PhoneNumber: r.FormValue("phone_number"),
-		KTP:         data,
+		UserID:               userID,
+		NIK:                  r.FormValue("nik"),
+		FullName:             r.FormValue("full_name"),
+		PhoneNumber:          r.FormValue("phone_number"),
+		ResidenceVillageCode: r.FormValue("residence_village_code"),
+		KTP:                  data,
 	})
 	if err != nil {
 		writeVerificationError(w, err)

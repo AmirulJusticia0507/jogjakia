@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { RegionPicker } from "./region-picker";
 
 const errorMessages: Record<string, string> = {
   already_pending: "Pengajuan Anda masih menunggu peninjauan. Tunggu keputusan verifikator sebelum mengirim ulang.",
@@ -110,6 +111,7 @@ export function VerificationForm({
         />
         <p className="verify-hint">Format JPG, PNG, atau PDF, maksimal 8 MB. Berkas tidak disimpan di browser atau cache offline.</p>
       </div>
+      <RegionPicker />
       {error && <p className="verify-alert verify-alert-error" role="alert">{error}</p>}
       {success && <p className="verify-alert verify-alert-success" role="status">{success}</p>}
       <div className="verify-actions">

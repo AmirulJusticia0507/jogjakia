@@ -15,6 +15,8 @@ export type VerificationSubmission = {
   nik: string;
   full_name: string;
   phone_number: string;
+  residence_village_code?: string;
+  residence_village_name?: string;
   status: "pending" | "approved" | "rejected";
   result_status?: string;
   review_note?: string;

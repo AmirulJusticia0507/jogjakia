@@ -33,6 +33,19 @@
 .verify-field input:focus,.verify-field textarea:focus,.verify-field select:focus{border-color:#7d9b87;box-shadow:0 0 0 3px #426d581f}
 .verify-field textarea{min-height:92px;resize:vertical}
 .verify-field input[type=file]{padding:9px;font-size:11px}
+.region-picker{display:grid;gap:12px;margin:0;padding:16px;border:1px solid #e0e6dc;border-radius:12px;background:#f9fbf7}
+.region-picker legend{padding:0 6px;font-size:12px;font-weight:800;color:#405549}
+.region-picker legend span{font-size:10px;font-weight:600;color:#87938a}
+.region-picker .verify-hint,.region-privacy,.region-attribution{margin:0;font-size:10px;line-height:1.65;color:#87938a}
+.region-privacy{padding:9px 11px;border-radius:8px;background:#eef3eb;color:#66746b}
+.region-attribution{font-size:9px;text-align:right}
+.region-locate{justify-self:start;min-height:38px;padding:0 13px;border:1px solid #d3dfd1;border-radius:8px;background:#fff;color:#3e6650;font:inherit;font-size:11px;font-weight:750;cursor:pointer}
+.region-locate:hover:not(:disabled){background:#edf4eb}
+.region-locate:disabled{opacity:.6;cursor:wait}
+.region-autocomplete{position:relative}
+.region-options{position:absolute;z-index:10;top:100%;left:0;right:0;max-height:220px;overflow:auto;padding:5px;border:1px solid #dce3d7;border-radius:9px;background:#fff;box-shadow:0 12px 28px #263c3020}
+.region-options button{display:block;width:100%;padding:9px 10px;border:0;border-radius:6px;background:#fff;color:#405549;text-align:left;font:inherit;font-size:11px;cursor:pointer}
+.region-options button:hover,.region-options button[aria-selected=true]{background:#eef4eb}
 .verify-hint{margin:0;font-size:10px;line-height:1.65;color:#87938a}
 .verify-actions{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:2px}
 .verify-submit{display:inline-flex;align-items:center;justify-content:center;height:42px;padding:0 18px;border:0;border-radius:9px;background:var(--green);color:#fff;font:inherit;font-size:11px;font-weight:800;letter-spacing:.2px;cursor:pointer;box-shadow:0 8px 20px #426d5824}

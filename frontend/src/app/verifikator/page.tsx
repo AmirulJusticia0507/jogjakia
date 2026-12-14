@@ -51,6 +51,10 @@ function SubmissionFacts({ submission }: { submission: VerificationSubmission })
         <dd>{submission.phone_number}</dd>
       </div>
       <div>
+        <dt>Desa/kelurahan domisili</dt>
+        <dd>{submission.residence_village_name || "Tidak diisi"}</dd>
+      </div>
+      <div>
         <dt>Email akun</dt>
         <dd>{submission.user_email || "—"}</dd>
       </div>

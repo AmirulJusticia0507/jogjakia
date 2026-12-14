@@ -44,11 +44,12 @@ type Service struct {
 }
 
 type SubmitInput struct {
-	UserID      string
-	NIK         string
-	FullName    string
-	PhoneNumber string
-	KTP         []byte
+	UserID               string
+	NIK                  string
+	FullName             string
+	PhoneNumber          string
+	ResidenceVillageCode string
+	KTP                  []byte
 }
 
 type Submission struct {
@@ -57,6 +58,8 @@ type Submission struct {
 	NIK                    string     `json:"nik"`
 	FullName               string     `json:"full_name"`
 	PhoneNumber            string     `json:"phone_number"`
+	ResidenceVillageCode   string     `json:"residence_village_code,omitempty"`
+	ResidenceVillageName   string     `json:"residence_village_name,omitempty"`
 	Status                 string     `json:"status"`
 	ResultStatus           string     `json:"result_status,omitempty"`
 	ReviewNote             string     `json:"review_note,omitempty"`
@@ -172,6 +175,16 @@ func (s *Service) Submit(ctx context.Context, input SubmitInput) (Submission, er
 	if len(input.KTP) == 0 {
 		return Submission{}, fmt.Errorf("%w: KTP document is required", ErrInvalidInput)
 	}
+	residenceVillageCode := strings.TrimSpace(input.ResidenceVillageCode)
+	if residenceVillageCode != "" {
+		var villageExists bool
+		if err := s.Pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM wilayah WHERE kode = $1 AND level = 'DESA_KELURAHAN')`, residenceVillageCode).Scan(&villageExists); err != nil {
+			return Submission{}, fmt.Errorf("validate residence village: %w", err)
+		}
+		if !villageExists {
+			return Submission{}, fmt.Errorf("%w: residence village is invalid", ErrInvalidInput)
+		}
+	}
 
 	var userType, currentStatus string
 	err := s.Pool.QueryRow(ctx, `SELECT user_type, verification_status FROM users WHERE id = $1::uuid`, input.UserID).Scan(&userType, &currentStatus)
@@ -221,11 +234,11 @@ func (s *Service) Submit(ctx context.Context, input SubmitInput) (Submission, er
 	err = tx.QueryRow(ctx, `
 		INSERT INTO verification_submissions (
 			user_id, nik, full_name, phone_number,
-			ktp_file_key, ktp_media_type, ktp_file_size, status
+			ktp_file_key, ktp_media_type, ktp_file_size, status, residence_village_code
 		)
-		VALUES ($1::uuid, $2, $3, $4, $5, $6, $7, 'pending')
+		VALUES ($1::uuid, $2, $3, $4, $5, $6, $7, 'pending', NULLIF($8, ''))
 		RETURNING id::text`,
-		input.UserID, nik, fullName, phone, key, mediaType, size,
+		input.UserID, nik, fullName, phone, key, mediaType, size, residenceVillageCode,
 	).Scan(&id)
 	if err != nil {
 		return Submission{}, mapUniqueError(err)
@@ -243,6 +256,7 @@ func (s *Service) Submit(ctx context.Context, input SubmitInput) (Submission, er
 		NIK:                    nik,
 		FullName:               fullName,
 		PhoneNumber:            phone,
+		ResidenceVillageCode:   residenceVillageCode,
 		Status:                 SubmissionStatusPending,
 		CreatedAt:              now,
 		UserVerificationStatus: SubmissionStatusPending,
@@ -471,9 +485,10 @@ const submissionSelect = `
 	SELECT s.id::text, s.user_id::text, s.nik, s.full_name, s.phone_number,
 		s.status, COALESCE(s.result_verification_status, ''), COALESCE(s.review_note, ''),
 		s.created_at, s.reviewed_at, COALESCE(u.email, ''), u.verification_status,
-		s.ktp_file_key IS NOT NULL
+		s.ktp_file_key IS NOT NULL, COALESCE(s.residence_village_code, ''), COALESCE(v.nama, '')
 	FROM verification_submissions s
-	JOIN users u ON u.id = s.user_id`
+	JOIN users u ON u.id = s.user_id
+	LEFT JOIN wilayah v ON v.kode = s.residence_village_code`
 
 type rowScanner interface {
 	Scan(dest ...any) error
@@ -485,7 +500,7 @@ func scanSubmission(row rowScanner) (Submission, error) {
 		&submission.ID, &submission.UserID, &submission.NIK, &submission.FullName, &submission.PhoneNumber,
 		&submission.Status, &submission.ResultStatus, &submission.ReviewNote,
 		&submission.CreatedAt, &submission.ReviewedAt, &submission.UserEmail, &submission.UserVerificationStatus,
-		&submission.KTPAvailable,
+		&submission.KTPAvailable, &submission.ResidenceVillageCode, &submission.ResidenceVillageName,
 	)
 	if err != nil {
 		return submission, err

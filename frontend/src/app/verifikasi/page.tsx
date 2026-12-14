@@ -152,6 +152,12 @@ export default async function VerificationPage() {
                     <dt>Telepon</dt>
                     <dd>{submission.phone_number}</dd>
                   </div>
+                  {submission.residence_village_name && (
+                    <div>
+                      <dt>Domisili yang dipilih</dt>
+                      <dd>{submission.residence_village_name}</dd>
+                    </div>
+                  )}
                   <div>
                     <dt>Dikirim</dt>
                     <dd>{formatDateTime(submission.created_at)}</dd>
