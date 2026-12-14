@@ -7,13 +7,30 @@ Backend menggunakan Go 1.23 dan PostgreSQL 17. `GET /healthz` memeriksa proses A
 Jalankan PostgreSQL melalui `docker compose up -d postgres`, kemudian dari direktori `backend/` jalankan:
 
 ```powershell
-$env:DATABASE_URL = "postgres://jogjakia:<password>@localhost:55432/jogjakia?sslmode=disable"
+$env:DATABASE_URL = "postgres://jogjakia:<password>@localhost:65432/jogjakia?sslmode=disable"
 go run ./cmd/migrate
 ```
 
+Pilih `POSTGRES_PORT` loopback di luar rentang port yang dikecualikan Windows/Hyper-V. Pada mesin pengembangan ini `5432` dan `55432` tidak dapat di-bind, sedangkan `65432` dapat dipakai. Jika port host tetap tidak tersedia, jalankan PostgreSQL pada jaringan Docker terisolasi tanpa memetakan port host, lalu jalankan migrasi dari container pada jaringan yang sama.
+
 Runner menerapkan berkas SQL berurutan secara atomik dan mencatatnya di `schema_migrations`. Migrasi awal membuat registri wilayah DIY, fasilitas, pengguna, sesi, pengajuan verifikasi, dan penetapan peran. Data fasilitas belum di-seed karena memerlukan sumber resmi yang tervalidasi.
 
-Untuk menjalankan API, gunakan `go run ./cmd/api`. Tanpa `DATABASE_URL`, liveness tetap tersedia sedangkan readiness mengembalikan `503`.
+Jangan mengubah berkas migrasi yang sudah pernah diterapkan pada suatu lingkungan; runner hanya mencatat nama berkas. Tambahkan migrasi baru bernomor urut untuk perubahan skema berikutnya. Untuk database lokal yang tidak lagi konsisten, hentikan container, hapus volume, lalu jalankan ulang migrasi:
+
+```powershell
+docker compose down -v
+docker compose up -d postgres
+go run ./cmd/migrate
+```
+
+Verifikasi setelah migrasi:
+
+```powershell
+docker compose ps
+docker compose exec -T postgres pg_isready -U jogjakia -d jogjakia
+```
+
+Untuk menjalankan API, gunakan `go run ./cmd/api`. Tanpa `DATABASE_URL`, liveness tetap tersedia sedangkan readiness mengembalikan `503`. Dengan database dan OIDC discovery tersedia, `GET /readyz` mengembalikan `200`.
 
 `POST /auth/exchange` memvalidasi signature, issuer, expiry, dan audience (`aud` memuat client ID atau `azp` sama dengan client ID) token ASN melalui OIDC discovery/JWKS, lalu mengambil `sub`, `name`, dan email lewat UserInfo. Klaim NIP bersifat opsional sampai mapper klaim dikonfirmasi pengelola SSO. Layanan mengeluarkan sesi opaque `HttpOnly`; hanya hash sesi yang disimpan. `/me`, `/auth/logout`, dan `/roles` memakai sesi tersebut. Pengguna non-ASN tetap memakai realm Keycloak JogjaKIA yang terpisah dan belum diprovisikan.
 
